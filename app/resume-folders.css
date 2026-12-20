@@ -113,3 +113,39 @@
   .os-tool-logo { width: 56px; height: 56px; }
   .os-tool-logo img { width: 44px; height: 44px; }
 }
+
+/* Azwar AI Assistant (Mini-RAG + Workers AI / LoRA) */
+.os-ai-trigger { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; border: 1px solid #d4dfef; background: linear-gradient(180deg, #ffffff, #eff5ff); color: #0758b2; font-size: 10.5px; font-weight: 650; line-height: 1.2; transition: background .15s, border-color .15s; }
+.os-ai-trigger:hover { background: #e5effe; border-color: #b5ccf0; }
+.os-status-bar .os-ai-trigger + .os-resume-link { margin-left: 0; }
+.os-app-ai { border: 0; background: linear-gradient(145deg, #0b73e5, #4f46e5); color: #fff !important; display: grid; place-items: center; border-radius: 12px; width: 100%; height: 100%; box-shadow: 0 4px 12px #0b73e535; }
+.os-app-ai svg { width: 20px; height: 20px; color: #fff; }
+.os-ai-dialog { width: min(560px, calc(100% - 28px)); max-height: min(82dvh, 660px); overflow: hidden; }
+.os-ai-dialog[open] { display: flex; flex-direction: column; }
+.os-ai-window-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: #242b36; font-size: 11.5px; }
+.os-ai-window-title svg { color: #0869d4; }
+.os-ai-mode-badge { font-size: 9.5px; font-weight: 600; color: #475467; background: #e6ebf3; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.os-ai-body { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 16px; gap: 12px; background: #f8f9fc; }
+.os-ai-feed { flex: 1; min-height: 240px; max-height: 390px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.os-ai-bubble { max-width: 88%; padding: 11px 14px; border-radius: 13px; font-size: 13px; line-height: 1.65; white-space: pre-line; }
+.os-ai-bubble p { margin: 0; }
+.os-ai-assistant { align-self: flex-start; background: #fff; color: #1e2430; border: 1px solid #e2e6ee; border-bottom-left-radius: 4px; box-shadow: 0 2px 6px #1c263a0a; }
+.os-ai-user { align-self: flex-end; background: #0869d4; color: #fff; border-bottom-right-radius: 4px; }
+.os-ai-typing { color: #626977; font-style: italic; }
+.os-ai-sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; padding-top: 8px; border-top: 1px solid #eef1f6; }
+.os-ai-sources a { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: #0758b2; background: #eef4fd; padding: 3px 8px; border-radius: 999px; }
+.os-ai-sources a:hover { background: #dce9fc; }
+.os-ai-starters { display: flex; flex-wrap: wrap; gap: 6px; }
+.os-ai-starters button { font-size: 11px; color: #364152; background: #fff; border: 1px solid #dce1ea; border-radius: 999px; padding: 6px 11px; text-align: left; transition: border-color .15s, background .15s; }
+.os-ai-starters button:hover { background: #eef4fd; border-color: #b7cef2; color: #0758b2; }
+.os-ai-error { margin: 0; font-size: 11.5px; color: #b42318; background: #fef3f2; border: 1px solid #fecdca; border-radius: 8px; padding: 8px 11px; }
+.os-ai-form { display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #d7dce5; border-radius: 11px; padding: 5px 6px 5px 12px; }
+.os-ai-form:focus-within { border-color: #0869d4; box-shadow: 0 0 0 3px #0869d41c; }
+.os-ai-form input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 13px; color: #18191c; outline: none; padding: 6px 0; }
+.os-ai-form input::placeholder { color: #7a828f; }
+.os-ai-form button { width: 34px; height: 34px; border-radius: 8px; border: 0; background: #0869d4; color: #fff; display: grid; place-items: center; flex-shrink: 0; }
+.os-ai-form button:disabled { background: #c7ced9; cursor: not-allowed; }
+@media (max-width: 639px) {
+  .os-ai-dialog { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .os-ai-feed { max-height: none; }
+}

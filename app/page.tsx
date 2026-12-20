@@ -6,6 +6,7 @@ import { DesktopDock, MalaysiaWidgets, ProjectFolders } from "@/components/deskt
 import ResumeFolders from "@/components/desktop/ResumeFolders";
 import ExpertiseMarquee from "@/components/desktop/ExpertiseMarquee";
 import ScrollChoreography from "@/components/desktop/ScrollChoreography";
+import AiAssistant, { AiMenuTrigger } from "@/components/desktop/AiAssistant";
 import VisitorCounter from "@/components/VisitorCounter";
 import "./preview/preview.css";
 import "./resume-folders.css";
@@ -23,7 +24,7 @@ const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-pr
 export default function PortfolioPage() {
   return <div className={`os-page ${bricolage.variable}`}>
     <a className="os-skip" href="#main-content">Skip to content</a>
-    <header className="os-status-bar"><a href="#home" className="os-monogram" aria-label="Azwar Fadzlin home">af.</a><span>Azwar Fadzlin</span><span className="os-status-role">Product Development Intern</span><a href={resume} download className="os-resume-link">Download resume <ArrowDownToLine size={12} /></a></header>
+    <header className="os-status-bar"><a href="#home" className="os-monogram" aria-label="Azwar Fadzlin home">af.</a><span>Azwar Fadzlin</span><span className="os-status-role">Product Development Intern</span><AiMenuTrigger /><a href={resume} download className="os-resume-link">Download resume <ArrowDownToLine size={12} /></a></header>
     <main id="main-content">
       <section id="home" className="os-desktop" aria-labelledby="intro-heading">
         <MalaysiaWidgets />
@@ -41,6 +42,7 @@ export default function PortfolioPage() {
     </main>
     <footer className="os-footer"><a href="#home" className="os-monogram">af.</a><span>Azwar Fadzlin &copy; 2026</span><VisitorCounter variant="desktop" /></footer>
     <DesktopDock />
+    <AiAssistant />
     <ScrollChoreography />
   </div>;
 }

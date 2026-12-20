@@ -1,0 +1,107 @@
+[
+  {
+    "id": "bio-overview",
+    "title": "Azwar Fadzlin — Overview",
+    "section": "#home",
+    "tags": ["who", "azwar", "fadzlin", "intro", "about", "summary", "role", "current", "intern", "student"],
+    "content": "Azwar Fadzlin bin Zailani is a final-year Bachelor of Software Engineering (Information Systems) student at Universiti Kebangsaan Malaysia (UKM, expected graduation March 2027, CGPA 3.88/4.00) and a Product Development Intern at FIUU (formerly Razer Merchant Services) in Shah Alam, Selangor. He builds Android mobile and modern web applications, tests fintech payment systems, and automates repetitive engineering workflows."
+  },
+  {
+    "id": "fiuu-overview",
+    "title": "FIUU — Product Development Internship",
+    "section": "#experience",
+    "tags": ["fiuu", "razer", "merchant", "fintech", "internship", "current job", "work experience", "payment", "uat"],
+    "content": "Since August 2026, Azwar has been a Product Development Intern at FIUU (Razer Merchant Services) in Shah Alam, Selangor. His work spans fintech product development, User Acceptance Testing (UAT) across 30+ scenarios and 3+ payment products (online, own-terminal, and FIUU terminal flows), API testing, bug reproduction, fix validation, and workflow automation."
+  },
+  {
+    "id": "fiuu-playwright",
+    "title": "FIUU — Playwright Onboarding Automation",
+    "section": "#experience",
+    "tags": ["playwright", "automation", "testing", "onboarding", "15 minutes", "3 minutes", "80%", "fiuu", "qa"],
+    "content": "At FIUU, Azwar introduced Playwright browser automation and maintained internal onboarding tools, reducing repetitive merchant onboarding form completion time from 15 minutes to 3 minutes (an 80% reduction per MRP)."
+  },
+  {
+    "id": "fiuu-config-as-code",
+    "title": "FIUU — Configuration-as-Code Proof of Concept",
+    "section": "#experience",
+    "tags": ["configuration as code", "database", "sql", "queries", "sandbox", "uat", "production", "merchant id", "fiuu"],
+    "content": "Alongside a Senior Software Engineer at FIUU, Azwar initiated a configuration-as-code migration proof of concept addressing 30+ manual database queries across Production, UAT, and Sandbox environments, and designed a dynamic Merchant ID configuration workflow targeting Sandbox setups that previously took days of coordination."
+  },
+  {
+    "id": "experian-service-desk",
+    "title": "Experian — Service Desk Analyst (Contract)",
+    "section": "#experian",
+    "tags": ["experian", "service desk", "servicenow", "sla", "active directory", "bitlocker", "vpn", "support", "contract"],
+    "content": "At Experian Malaysia (Cyberjaya, Aug 2023 – Aug 2024, Contract), Azwar worked as a Service Desk Analyst supporting 100+ end users across phone, email, and chat. He managed 20–30 daily ServiceNow tickets with 95%+ SLA compliance, handled Active Directory account unlocks and access, and troubleshot BIOS, BitLocker, hardware, OS deployment, WiFi, and VPN issues."
+  },
+  {
+    "id": "experian-vulnerability",
+    "title": "Experian — Desktop Vulnerability Management & IT Support",
+    "section": "#experian",
+    "tags": ["experian", "security", "vulnerability", "sccm", "patching", "encryption", "endpoint", "it support", "cybersecurity"],
+    "content": "During his internships at Experian Malaysia, Azwar started in IT Support (Aug – Nov 2023) handling on-site workstation repair, imaging, and BIOS/BitLocker setup, and was selected for Desktop Vulnerability Management Analyst (Dec 2023 – Jan 2024) based on strong performance—remediating corporate endpoint vulnerabilities, deploying SCCM security updates, and validating encryption and Windows security patches."
+  },
+  {
+    "id": "project-unimove",
+    "title": "Project — UniMove (Android & Wear OS Fitness App)",
+    "section": "#projects",
+    "tags": ["unimove", "fyp", "final year project", "android", "kotlin", "jetpack compose", "firebase", "firestore", "google maps", "wear os", "mvvm", "fitness"],
+    "content": "UniMove is Azwar's final-year project: an Android campus fitness tracking app built with Kotlin, Jetpack Compose, MVVM, Kotlin Coroutines, Google Maps SDK, Play Services Location, and Firebase (Authentication & Cloud Firestore), extending to Wear OS smartwatch tracking. It tracks live GPS distance, pace, and routes while powering real-time leaderboards, challenges, and a community feed. Source: https://github.com/azwarfadzlin1/UniMove."
+  },
+  {
+    "id": "project-jomeco",
+    "title": "Project — JomEco (On-Device AI Sustainability App)",
+    "section": "#projects",
+    "tags": ["jomeco", "sustainable", "eco", "ai", "machine learning", "tensorflow lite", "tflite", "ml kit", "camerax", "room", "retrofit", "android", "kotlin", "waste"],
+    "content": "JomEco is an Android sustainable lifestyle application built with Kotlin, Material 3, MVVM, and Coroutines. It uses TensorFlow Lite (model.tflite) and CameraX for zero-latency on-device waste classification, ML Kit barcode scanning for eco-event check-ins and OpenFoodFacts product lookups via Retrofit, and Room Database for offline-first persistence."
+  },
+  {
+    "id": "project-portfolio",
+    "title": "Project — Personal Portfolio & AWS Serverless Architecture",
+    "section": "#projects",
+    "tags": ["portfolio", "website", "nextjs", "react", "typescript", "tailwind", "aws", "lambda", "api gateway", "dynamodb", "serverless", "rag", "cloudflare", "lora"],
+    "content": "Azwar's personal portfolio (https://www.azwar.me, source: https://github.com/azwarfadzlin1/my-portfolio) is built with Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, and Framer Motion. Its backend includes a cached MET Malaysia weather route (/api/weather), a hardened AWS serverless visitor counter (API Gateway 2 req/s throttling + Python 3.13 Lambda SHA-256 IP deduplication + DynamoDB Provisioned 5 RCU/5 WCU with 24h TTL), and a build-time Mini-RAG + Cloudflare Workers AI LoRA assistant (/api/chat)."
+  },
+  {
+    "id": "project-product-system",
+    "title": "Project — Web-Based Product Management System",
+    "section": "#projects",
+    "tags": ["product system", "inventory", "php", "sql", "database", "crud", "phone seller", "web"],
+    "content": "The Web-Based Product Management System (Phone Seller interface) is an academic web and relational database application implementing structured SQL queries and server-rendered CRUD workflows for product catalog, customer, and order records."
+  },
+  {
+    "id": "education-ukm",
+    "title": "Education — Universiti Kebangsaan Malaysia (UKM)",
+    "section": "#about",
+    "tags": ["education", "university", "ukm", "degree", "bachelor", "software engineering", "cgpa", "gpa", "mara", "scholar", "graduation", "2027"],
+    "content": "Azwar is pursuing a Bachelor of Software Engineering (Information Systems) at Universiti Kebangsaan Malaysia (UKM) in Bangi, Selangor, with an expected graduation of March 2027 and a current CGPA of 3.88 / 4.00 as an IESP MARA Scholar. He served in the Faculty Student Secretariat (PERTAMA UKM), as Exco of Bureau TTK at Kolej Pendeta Za'ba, and contributed to 40+ university programs."
+  },
+  {
+    "id": "education-kpm",
+    "title": "Education — Kolej Profesional MARA Beranang (Diploma)",
+    "section": "#about",
+    "tags": ["diploma", "kpm", "kolej profesional mara", "computer science", "dean's list", "muet", "beranang"],
+    "content": "Azwar earned his Diploma in Computer Science from Kolej Profesional MARA (KPM) Beranang in June 2024 with a First Class CGPA of 3.69 / 4.00, achieving the Dean's List in all 7 consecutive semesters and MUET Band 4.0."
+  },
+  {
+    "id": "skills-toolkit",
+    "title": "Technical Skills & Stack",
+    "section": "#skills",
+    "tags": ["skills", "languages", "stack", "tech", "programming", "frontend", "mobile", "backend", "cloud", "databases", "tools", "kotlin", "python", "react", "aws"],
+    "content": "Azwar's technical toolkit includes Programming: Kotlin, Java, JavaScript/TypeScript, SQL, PHP, Python; Frontend & Mobile: React, Next.js, Tailwind CSS, Jetpack Compose; Backend & Cloud: Node.js, Firebase, Supabase, AWS (Lambda, API Gateway, DynamoDB), Vercel; Testing & Tools: Playwright, Git, GitHub, Android Studio, VS Code; Databases: Firestore (NoSQL), PostgreSQL, MySQL."
+  },
+  {
+    "id": "awards-certifications",
+    "title": "Certifications & Awards",
+    "section": "#certificates",
+    "tags": ["certifications", "certificates", "awards", "achievements", "aws certified", "cloud practitioner", "clf-c02", "dice 3.0", "gold medal", "hackathon", "icyouth", "robotics"],
+    "content": "Azwar's certifications and awards include: AWS Certified Cloud Practitioner (CLF-C02), AWS Academy Graduate (Cloud Foundations), Dice 3.0 Gold Medal, Dean's List across all 7 consecutive semesters at KPM, National Science Week Robotics Competition 3rd Runner-Up, and ICYOUTH 2026 Hackathon Challenge participant."
+  },
+  {
+    "id": "contact-availability",
+    "title": "Contact, Location & Resume",
+    "section": "#contact",
+    "tags": ["contact", "email", "phone", "whatsapp", "linkedin", "github", "location", "hire", "availability", "resume", "cv"],
+    "content": "Azwar is based in Bangi / Shah Alam, Selangor, Malaysia, and is open to software engineering, mobile, full-stack, fintech, and cloud opportunities (graduating March 2027). Contact him via email at azwarfadzlin1@gmail.com, WhatsApp at +60 14-2913-880, LinkedIn (https://linkedin.com/in/azwarfadzlin/), GitHub (https://github.com/azwarfadzlin1), or download his resume at /Azwar%20Fadzlin%20Resume.pdf."
+  }
+]
