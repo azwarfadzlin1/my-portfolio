@@ -32,7 +32,7 @@ export default function ProjectGallery() {
                 <div className="w-full h-full bg-zinc-800/50 rounded-xl border border-zinc-700/50 group-hover:bg-zinc-800 transition-colors relative overflow-hidden">
                   <div className="absolute inset-0 bg-linear-to-tr from-blue-500/10 to-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
                   <video
-                    src="https://qclpiuhdwqbptuswqouv.supabase.co/storage/v1/object/public/unimove_videos/unimove-videos_GqQc8gWa.mp4"
+                    src="/unimove-demo.mp4"
                     className="relative z-10 h-full w-full object-contain group-hover:scale-[1.02] transition-transform duration-700"
                     controls
                     aria-label="UniMove app demonstration"

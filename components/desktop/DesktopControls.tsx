@@ -18,15 +18,31 @@ import { MusicWidget, WeatherWidget } from "./DesktopExtras";
 
 const zone = "Asia/Kuala_Lumpur";
 
-const projects = [
+type ProjectItem = {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  architecture: { title: string; summary: string };
+  details: string[];
+  tags: string[];
+  image: string | null;
+  imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  href: string | null;
+  linkLabel: string | null;
+};
 
-  { id: "unimove", name: "UniMove", category: "Android application", description: "Campus fitness tracking app, built as my final year project.", details: ["Tracks distance, pace, and routes in real time using Google Maps API and Play Services Location.", "Firebase Authentication and Cloud Firestore provide secure user management and real-time data synchronization.", "Leaderboards, challenges, and a community activity feed encourage participation.", "MVVM architecture and Kotlin Coroutines support responsive performance; system design extends to Wear OS smartwatch tracking."], tags: ["Kotlin", "Jetpack Compose", "Firebase", "Google Maps SDK", "MVVM", "Git", "Node.js"], image: "/unimove_logo.png", href: "https://github.com/azwarfadzlin1/UniMove", linkLabel: "View source on GitHub" },
+const projects: ProjectItem[] = [
 
-  { id: "jomeco", name: "JomEco", category: "Sustainable lifestyle app", description: "An Android application for sustainable living and eco-friendly community engagement.", details: ["TensorFlow Lite and CameraX power real-time, on-device waste classification.", "ML Kit barcode scanning supports event check-ins and product information retrieval.", "Room Database provides offline persistence; Retrofit REST APIs synchronize environmental initiatives and community event data.", "Built with MVVM, Kotlin Coroutines, and responsive Material 3 UI components."], tags: ["TensorFlow Lite", "ML Kit", "CameraX", "Room", "Retrofit", "MVVM", "Coroutines", "Material 3"], image: null, href: null, linkLabel: null },
+  { id: "unimove", name: "UniMove", category: "Android application", description: "Campus fitness tracking app, built as my final year project.", architecture: { title: "MVVM + Coroutines with Firebase & Wear OS sync", summary: "Separates Google Maps GPS tracking from Firestore leaderboard updates so live route recording stays responsive on phone and smartwatch." }, details: ["Tracks distance, pace, and routes in real time using Google Maps API and Play Services Location.", "Firebase Authentication and Cloud Firestore provide secure user management and real-time data synchronization.", "Leaderboards, challenges, and a community activity feed encourage participation.", "MVVM architecture and Kotlin Coroutines support responsive performance; system design extends to Wear OS smartwatch tracking."], tags: ["Kotlin", "Jetpack Compose", "Firebase", "Google Maps SDK", "MVVM", "Git", "Node.js"], image: "/unimove_logo.png", imageAlt: "UniMove application logo", imageWidth: 500, imageHeight: 500, href: "https://github.com/azwarfadzlin1/UniMove", linkLabel: "View source on GitHub" },
 
-  { id: "product", name: "Product system", category: "Web & database project", description: "A web-based product and inventory management project for organizing structured records and query operations. This screenshot shows the project's Phone Seller interface.", details: [], tags: ["Web development", "Database design", "Product records"], image: "/web_product.png", href: null, linkLabel: null },
+  { id: "jomeco", name: "JomEco", category: "Sustainable lifestyle app", description: "An Android application for sustainable living and eco-friendly community engagement.", architecture: { title: "On-device TensorFlow Lite + offline-first Room sync", summary: "Runs waste classification locally via CameraX and model.tflite with zero network latency, caching events in Room alongside Retrofit OpenFoodFacts API calls." }, details: ["TensorFlow Lite and CameraX power real-time, on-device waste classification.", "ML Kit barcode scanning supports event check-ins and product information retrieval.", "Room Database provides offline persistence; Retrofit REST APIs synchronize environmental initiatives and community event data.", "Built with MVVM, Kotlin Coroutines, and responsive Material 3 UI components."], tags: ["TensorFlow Lite", "ML Kit", "CameraX", "Room", "Retrofit", "MVVM", "Coroutines", "Material 3"], image: "/jomeco_logo.png", imageAlt: "JomEco application emblem", imageWidth: 500, imageHeight: 500, href: null, linkLabel: null },
 
-  { id: "portfolio", name: "Portfolio", category: "Design & development", description: "My personal corner of the web, built with Next.js, React, and TypeScript.", details: ["Responsive desktop-inspired interface with animated widgets, project windows, and accessible navigation.", "Tailwind CSS powers the responsive layout and UI styling.", "Integrated Supabase for backend data management and deployed on Vercel with automated CI/CD."], tags: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Supabase", "Vercel"], image: null, href: "https://github.com/azwarfadzlin1", linkLabel: "Visit my GitHub" },
+  { id: "portfolio", name: "Portfolio", category: "Design & serverless web", description: "My personal corner of the web, built with Next.js 16, React 19, and TypeScript.", architecture: { title: "API Gateway throttling + Lambda SHA-256 IP deduplication", summary: "Protects the AWS visitor counter with 2 req/s (5 burst) API Gateway throttling, 24h DynamoDB TTL IP deduplication, a 5-minute in-memory burst cache, and Provisioned 5 RCU / 5 WCU capacity." }, details: ["Server-rendered Next.js App Router shell with responsive desktop-inspired widgets, project windows, and accessible keyboard navigation.", "Framer Motion & Motion choreography with reduced-motion fallbacks.", "Hardened AWS API Gateway, Python 3.13 Lambda, and DynamoDB visitor counter plus cached Malaysian weather route (/api/weather)."], tags: ["Next.js", "React", "TypeScript", "Tailwind CSS", "AWS Lambda", "DynamoDB", "Vercel"], image: null, href: "https://github.com/azwarfadzlin1/my-portfolio", linkLabel: "View source on GitHub" },
+
+  { id: "product", name: "Product system", category: "Web & database project", description: "A web-based product and inventory management project for organizing structured records and query operations. This screenshot shows the project's Phone Seller interface.", architecture: { title: "Server-rendered PHP + relational inventory schema", summary: "Organizes product catalog, customer, and order records through structured SQL queries and server-rendered CRUD workflows." }, details: [], tags: ["Web development", "Database design", "Product records"], image: "/web_product.png", imageAlt: "Phone Seller product management project interface", imageWidth: 1844, imageHeight: 892, href: null, linkLabel: null },
 
 ];
 
@@ -377,9 +393,10 @@ export function ProjectFolders({ location = "hero" }: { location?: "hero" | "sec
       {selected && <div className="os-project-body">
 
         <p className="os-eyebrow">{selected.category}</p><h2 id={`project-title-${location}`}>{selected.name}</h2><p>{selected.description}</p>
+        <div className="os-project-arch"><span>Architecture &amp; outcome</span><strong>{selected.architecture.title}</strong><p>{selected.architecture.summary}</p></div>
         {selected.details.length > 0 && <ul className="os-project-features">{selected.details.map(detail => <li key={detail}>{detail}</li>)}</ul>}
 
-        {selected.id === "unimove" ? <video controls playsInline preload="none" poster="/unimove_logo.png" aria-label="UniMove app demonstration" src="https://qclpiuhdwqbptuswqouv.supabase.co/storage/v1/object/public/unimove_videos/unimove-videos_GqQc8gWa.mp4" /> : selected.image && <Image src={selected.image} alt="Phone Seller product management project interface" width={1844} height={892} sizes="(max-width: 767px) 90vw, 650px" />}
+        {selected.id === "unimove" ? <video controls playsInline preload="metadata" poster="/unimove_logo.png" aria-label="UniMove app demonstration" src="/unimove-demo.mp4" /> : selected.image && <Image src={selected.image} alt={selected.imageAlt ?? selected.name} width={selected.imageWidth ?? 1200} height={selected.imageHeight ?? 800} sizes="(max-width: 767px) 90vw, 650px" />}
 
         <div className="os-tags">{selected.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
 

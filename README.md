@@ -35,7 +35,7 @@ lib/supabase.js exports an optional client using NEXT_PUBLIC_SUPABASE_URL and ei
 
 ## Content and assets
 
-Project filter membership is defined in ProjectGallery.tsx. UniMove's demo video is hosted in Supabase Storage and uses manual playback. Portfolio imagery and the resume are served from public/. Everything under public/, including older resume files, is publicly accessible when deployed.
+Project filter membership is defined in ProjectGallery.tsx. UniMove's demo video is served from public/unimove-demo.mp4 and uses manual playback. Portfolio imagery and the resume are served from public/. Everything under public/, including older resume files, is publicly accessible when deployed.
 
 The page's static content remains server rendered. Small client components handle filtering, email drafts, visitor count and motion. Reduced-motion preferences disable decorative motion; a no-JavaScript fallback keeps animated content visible.
 
