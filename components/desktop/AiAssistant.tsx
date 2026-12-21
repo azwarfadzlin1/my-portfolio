@@ -61,13 +61,35 @@ export default function AiAssistant() {
   const inputRef = useRef<HTMLInputElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const tokenRef = useRef<string | null>(null);
   const turnSeq = useRef(0);
 
   const [turns, setTurns] = useState<ChatTurn[]>([INITIAL_TURN]);
   const [input, setInput] = useState("");
+  const [honeypot, setHoneypot] = useState("");
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<ChatMode>("local-rag");
   const [error, setError] = useState<string | null>(null);
+
+  async function ensureSessionToken(forceRefresh = false): Promise<string | null> {
+    if (tokenRef.current && !forceRefresh) return tokenRef.current;
+    try {
+      const res = await fetch("/api/chat", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { token?: string };
+      if (typeof data.token === "string" && data.token) {
+        tokenRef.current = data.token;
+        return data.token;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
 
   useEffect(() => {
     function handleOpen(event: Event) {
@@ -76,6 +98,7 @@ export default function AiAssistant() {
       const dialog = dialogRef.current;
       if (dialog && !dialog.open) {
         dialog.showModal();
+        void ensureSessionToken();
         setTimeout(() => inputRef.current?.focus(), 30);
       }
     }
@@ -117,18 +140,39 @@ export default function AiAssistant() {
     setLoading(true);
 
     try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: question, history: historyPayload }),
-      });
+      let token = await ensureSessionToken();
 
-      const data = (await response.json()) as {
+      async function postChat(activeToken: string | null) {
+        return fetch("/api/chat", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Chat-Token": activeToken || "",
+          },
+          body: JSON.stringify({
+            message: question,
+            history: historyPayload,
+            website: honeypot,
+          }),
+        });
+      }
+
+      let response = await postChat(token);
+      let data = (await response.json()) as {
         reply?: string;
         sources?: ChatSource[];
         mode?: ChatMode;
         error?: string;
+        code?: string;
       };
+
+      // Transparently renew once if the user kept the tab open past the 2-hour token TTL
+      if (response.status === 401 && data.code === "TOKEN_EXPIRED") {
+        token = await ensureSessionToken(true);
+        response = await postChat(token);
+        data = (await response.json()) as typeof data;
+      }
 
       if (!response.ok) {
         throw new Error(data.error || "Unable to reach assistant right now.");
@@ -237,10 +281,20 @@ export default function AiAssistant() {
           }}
         >
           <input
+            type="text"
+            name="website"
+            value={honeypot}
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="os-ai-hp"
+            onChange={(event) => setHoneypot(event.target.value)}
+          />
+          <input
             ref={inputRef}
             type="text"
             value={input}
-            maxLength={300}
+            maxLength={280}
             placeholder="Ask about Azwar's projects, FIUU work, skills…"
             aria-label="Ask Azwar's portfolio assistant"
             disabled={loading}

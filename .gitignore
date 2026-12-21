@@ -41,3 +41,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local LoRA adapter weights
+/ai-finetune/azwar-lora-adapter/
+/ai-finetune/azwar-mistral-lora/
