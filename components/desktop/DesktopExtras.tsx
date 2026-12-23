@@ -158,7 +158,7 @@ export function DraggableApps() {
       const icon = app.label === "Gmail" ? <SiGmail aria-hidden="true" /> : app.label === "Resume" ? <FileText aria-hidden="true" /> : app.label === "Ask Azwar AI" ? <Sparkles aria-hidden="true" /> : app.image ? <Image src={app.image} alt="" width={34} height={34} draggable={false} /> : <span aria-hidden="true">{app.mark}</span>;
 
       if (app.label === "Ask Azwar AI") {
-        return <button key={app.label} type="button" className="os-app-asset os-app-ai" title="Ask Azwar AI (Mini-RAG assistant)" aria-label="Open Azwar AI assistant" aria-haspopup="dialog" onClick={event => openAzwarAi(event.currentTarget)}>{icon}</button>;
+        return <button key={app.label} type="button" className="os-app-asset os-app-ai" title="Ask Azwar AI (Mini-RAG assistant)" aria-label="Open Azwar AI assistant" aria-haspopup="dialog" onClick={event => { event.currentTarget.blur(); openAzwarAi(null); }}>{icon}</button>;
       }
 
       return app.href ? <a key={app.label} className={(app.image || app.label === "Gmail" || app.label === "Resume") ? "os-app-asset" : undefined} draggable={false} href={app.href} download={app.label === "Resume" || undefined} title={app.image ? app.label : `${app.label} · icon pending`} aria-label={app.label} target={app.href.startsWith("https") ? "_blank" : undefined} rel={app.href.startsWith("https") ? "noopener noreferrer" : undefined}>{icon}</a> : <span className={`os-app-placeholder${app.image ? " os-app-asset" : ""}`} key={app.label} title={app.label} aria-label={app.label}>{icon}</span>;

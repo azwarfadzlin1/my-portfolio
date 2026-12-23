@@ -114,39 +114,287 @@
   .os-tool-logo img { width: 44px; height: 44px; }
 }
 
-/* Azwar AI Assistant (Mini-RAG + Workers AI / LoRA) */
-.os-ai-trigger { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; border: 1px solid #d4dfef; background: linear-gradient(180deg, #ffffff, #eff5ff); color: #0758b2; font-size: 10.5px; font-weight: 650; line-height: 1.2; transition: background .15s, border-color .15s; }
-.os-ai-trigger:hover { background: #e5effe; border-color: #b5ccf0; }
+/* Azwar AI Assistant — iOS 18 Frosted Sheet & iMessage Conversation UI */
+.os-ai-trigger { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; border: 0.5px solid rgba(0, 122, 255, 0.24); background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #007aff; font-size: 10.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; transition: background-color .18s ease, transform .12s ease; }
+.os-ai-trigger:hover { background: rgba(0, 122, 255, 0.1); }
+.os-ai-trigger:active { transform: scale(0.97); }
 .os-status-bar .os-ai-trigger + .os-resume-link { margin-left: 0; }
-.os-app-ai { border: 0; background: linear-gradient(145deg, #0b73e5, #4f46e5); color: #fff !important; display: grid; place-items: center; border-radius: 12px; width: 100%; height: 100%; box-shadow: 0 4px 12px #0b73e535; }
+.os-app-ai { border: 0; background: linear-gradient(145deg, #2492ff, #007aff 60%, #5856d6); color: #fff !important; display: grid; place-items: center; border-radius: 12px; width: 100%; height: 100%; box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28); }
 .os-app-ai svg { width: 20px; height: 20px; color: #fff; }
-.os-ai-dialog { width: min(560px, calc(100% - 28px)); max-height: min(82dvh, 660px); overflow: hidden; }
-.os-ai-dialog[open] { display: flex; flex-direction: column; }
-.os-ai-window-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: #242b36; font-size: 11.5px; }
-.os-ai-window-title svg { color: #0869d4; }
-.os-ai-mode-badge { font-size: 9.5px; font-weight: 600; color: #475467; background: #e6ebf3; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
-.os-ai-body { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 16px; gap: 12px; background: #f8f9fc; }
-.os-ai-feed { flex: 1; min-height: 240px; max-height: 390px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
-.os-ai-bubble { max-width: 88%; padding: 11px 14px; border-radius: 13px; font-size: 13px; line-height: 1.65; white-space: pre-line; }
+
+/* Remove thick browser/page focus rings on iOS AI controls */
+.os-ai-trigger:focus, .os-ai-trigger:focus-visible,
+.os-app-ai:focus, .os-app-ai:focus-visible,
+.os-ai-dialog:focus, .os-ai-dialog:focus-visible,
+.os-ai-dialog *:focus, .os-ai-dialog *:focus-visible { outline: none !important; box-shadow: none; }
+
+.os-ai-dialog {
+  position: fixed;
+  inset: 112px 162px auto auto;
+  margin: 0;
+  padding: 0;
+  width: min(404px, calc(100vw - 32px));
+  max-height: min(80dvh, 658px);
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  background: rgba(246, 247, 251, 0.88);
+  backdrop-filter: saturate(190%) blur(28px);
+  -webkit-backdrop-filter: saturate(190%) blur(28px);
+  color: #1c1c1e;
+  box-shadow: 0 24px 68px -14px rgba(15, 23, 42, 0.18), 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  z-index: 45;
+}
+.os-ai-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: os-ios-sheet-in .26s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes os-ios-sheet-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.97); }
+  to { opacity: 1; }
+}
+
+.os-ios-header {
+  padding: 8px 16px 12px;
+  background: rgba(255, 255, 255, 0.58);
+  border-bottom: 0.5px solid rgba(60, 60, 67, 0.11);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.os-ios-header:active { cursor: grabbing; }
+.os-ios-grabber { display: block; width: 42px; height: 4px; margin: 0 auto 10px; border-radius: 999px; background: rgba(60, 60, 67, 0.18); }
+.os-ios-header-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.os-ios-identity { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.os-ios-avatar {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #6ab8ff 0%, #2080fa 100%);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(32, 128, 250, 0.24);
+}
+.os-ios-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10.5px;
+  height: 10.5px;
+  border-radius: 50%;
+  background: #34c759;
+  border: 2px solid #f8f9fc;
+}
+.os-ios-titles { display: flex; flex-direction: column; min-width: 0; }
+.os-ios-titles strong { font-size: 14.5px; font-weight: 660; letter-spacing: -0.018em; color: #1c1c1e; line-height: 1.2; }
+.os-ios-titles span { font-size: 11.5px; font-weight: 450; color: #6e6e73; letter-spacing: -0.005em; line-height: 1.3; margin-top: 1px; }
+
+.os-ios-actions { display: flex; align-items: center; gap: 8px; }
+.os-ios-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(120, 120, 128, 0.12);
+  color: #3c3c43;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color .15s ease, transform .12s ease;
+}
+.os-ios-icon-btn:hover { background: rgba(120, 120, 128, 0.2); color: #1c1c1e; }
+.os-ios-icon-btn:active { transform: scale(0.93); }
+
+.os-ai-body { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0; background: transparent; }
+.os-ai-feed {
+  flex: 1;
+  min-height: 240px;
+  max-height: 432px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(60, 60, 67, 0.18) transparent;
+}
+.os-ios-timestamp { align-self: center; font-size: 11px; font-weight: 500; color: #8e8e93; letter-spacing: -0.005em; margin: 0 0 2px; }
+
+.os-ai-bubble {
+  max-width: 86%;
+  padding: 12px 15px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  letter-spacing: -0.011em;
+  word-break: break-word;
+  animation: os-ios-msg-in .2s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes os-ios-msg-in {
+  from { opacity: 0; transform: translateY(6px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
 .os-ai-bubble p { margin: 0; }
-.os-ai-assistant { align-self: flex-start; background: #fff; color: #1e2430; border: 1px solid #e2e6ee; border-bottom-left-radius: 4px; box-shadow: 0 2px 6px #1c263a0a; }
-.os-ai-user { align-self: flex-end; background: #0869d4; color: #fff; border-bottom-right-radius: 4px; }
-.os-ai-typing { color: #626977; font-style: italic; }
-.os-ai-sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; padding-top: 8px; border-top: 1px solid #eef1f6; }
-.os-ai-sources a { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: #0758b2; background: #eef4fd; padding: 3px 8px; border-radius: 999px; }
-.os-ai-sources a:hover { background: #dce9fc; }
-.os-ai-starters { display: flex; flex-wrap: wrap; gap: 6px; }
-.os-ai-starters button { font-size: 11px; color: #364152; background: #fff; border: 1px solid #dce1ea; border-radius: 999px; padding: 6px 11px; text-align: left; transition: border-color .15s, background .15s; }
-.os-ai-starters button:hover { background: #eef4fd; border-color: #b7cef2; color: #0758b2; }
-.os-ai-error { margin: 0; font-size: 11.5px; color: #b42318; background: #fef3f2; border: 1px solid #fecdca; border-radius: 8px; padding: 8px 11px; }
-.os-ai-form { position: relative; display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid #d7dce5; border-radius: 11px; padding: 5px 6px 5px 12px; }
+.os-ai-assistant {
+  align-self: flex-start;
+  background: #ffffff;
+  color: #1c1c1e;
+  border-radius: 18px 18px 18px 6px;
+  border: 0.5px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.os-ai-user {
+  align-self: flex-end;
+  background: linear-gradient(180deg, #218bff 0%, #0d74f5 100%);
+  color: #ffffff;
+  font-weight: 480;
+  padding: 9px 15px;
+  border-radius: 18px 18px 5px 18px;
+  box-shadow: 0 3px 10px rgba(13, 116, 245, 0.22);
+}
+
+/* Rich formatted text inside assistant bubbles */
+.os-ios-prose { display: flex; flex-direction: column; gap: 7px; }
+.os-ios-prose strong { font-weight: 650; color: #111827; }
+.os-ios-list { margin: 2px 0; padding-left: 17px; display: flex; flex-direction: column; gap: 4px; }
+.os-ios-list li { padding-left: 2px; }
+.os-ios-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 1px 5px; border-radius: 5px; background: #f2f2f7; color: #1c1c1e; }
+.os-ios-inline-link { color: #0d74f5; text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+
+/* Pastel technology tags & full-width outlined View Folder CTA inside assistant bubble */
+.os-ios-card-footer { margin-top: 11px; display: flex; flex-direction: column; gap: 9px; }
+.os-ios-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.os-ios-tag { font-size: 11px; font-weight: 560; letter-spacing: -0.008em; padding: 3px 9px; border-radius: 7px; line-height: 1.35; }
+.os-ios-tag-lavender { background: #f3e8ff; color: #7c3aed; }
+.os-ios-tag-sky { background: #e0f2fe; color: #0284c7; }
+.os-ios-tag-amber { background: #fef3c7; color: #b45309; }
+
+.os-ios-folder-cta {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7.5px 12px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #fafbfd;
+  color: #1d6fd8;
+  font-size: 12px;
+  font-weight: 580;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, transform .1s ease;
+}
+.os-ios-folder-cta:hover { background: #eff6ff; border-color: #bfdbfe; }
+.os-ios-folder-cta:active { transform: scale(0.985); }
+
+/* iOS 3-dot animated typing indicator */
+.os-ai-typing { padding: 12px 15px; width: fit-content; }
+.os-ios-dots { display: inline-flex; align-items: center; gap: 4px; height: 10px; }
+.os-ios-dots i { width: 6.5px; height: 6.5px; border-radius: 50%; background: #8e8e93; opacity: 0.45; animation: os-ios-dot 1.2s infinite ease-in-out; }
+.os-ios-dots i:nth-child(2) { animation-delay: .16s; }
+.os-ios-dots i:nth-child(3) { animation-delay: .32s; }
+@keyframes os-ios-dot {
+  0%, 80%, 100% { transform: translateY(0); opacity: .38; }
+  40% { transform: translateY(-3px); opacity: 1; }
+}
+
+.os-ai-error { margin: 0 16px; font-size: 11.5px; color: #c92a2a; background: rgba(255, 59, 48, 0.1); border: 0.5px solid rgba(255, 59, 48, 0.25); border-radius: 14px; padding: 8px 12px; }
+
+/* Persistent Quick-Pill Row + iMessage Composer Dock */
+.os-ios-composer-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 9px 13px 13px;
+  border-top: 0.5px solid rgba(60, 60, 67, 0.1);
+  background: rgba(250, 251, 254, 0.55);
+}
+.os-ios-quickbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 1px 1px;
+}
+.os-ios-quickbar::-webkit-scrollbar { display: none; }
+.os-ios-quickbar button {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #2c2c2e;
+  background: #ffffff;
+  border: 1px solid rgba(60, 60, 67, 0.13);
+  border-radius: 999px;
+  padding: 5px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
+}
+.os-ios-quickbar button:hover:not(:disabled) { background: #eff6ff; border-color: rgba(13, 116, 245, 0.35); color: #0d74f5; }
+.os-ios-quickbar button:active:not(:disabled) { transform: scale(0.97); }
+.os-ios-quickbar button:disabled { opacity: 0.55; cursor: default; }
+
+.os-ai-form {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid rgba(60, 60, 67, 0.14);
+  border-radius: 999px;
+  padding: 4px 5px 4px 16px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  transition: border-color .18s ease;
+}
+.os-ai-form:focus-within { border-color: rgba(13, 116, 245, 0.38); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03); }
 .os-ai-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.os-ai-form:focus-within { border-color: #0869d4; box-shadow: 0 0 0 3px #0869d41c; }
-.os-ai-form input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 13px; color: #18191c; outline: none; padding: 6px 0; }
-.os-ai-form input::placeholder { color: #7a828f; }
-.os-ai-form button { width: 34px; height: 34px; border-radius: 8px; border: 0; background: #0869d4; color: #fff; display: grid; place-items: center; flex-shrink: 0; }
-.os-ai-form button:disabled { background: #c7ced9; cursor: not-allowed; }
+.os-ai-form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+  color: #1c1c1e;
+  caret-color: #0d74f5;
+  outline: none !important;
+  padding: 6px 0;
+}
+.os-ai-form input::placeholder { color: #8e8e93; }
+.os-ai-form button {
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  border: 0;
+  background: #1a73e8;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color .16s ease, transform .12s ease, opacity .16s ease;
+}
+.os-ai-form button:hover:not(:disabled) { background: #135fc4; }
+.os-ai-form button:active:not(:disabled) { transform: scale(0.92); }
+.os-ai-form button:disabled { background: #1a73e8; opacity: 0.72; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .os-ai-dialog[open], .os-ai-bubble, .os-ios-dots i { animation: none; }
+}
+@media (max-width: 1199px) {
+  .os-ai-dialog { inset: 88px 120px auto auto; }
+}
+@media (max-width: 899px) {
+  .os-ai-dialog { inset: auto 16px 200px auto; }
+}
 @media (max-width: 639px) {
-  .os-ai-dialog { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .os-ai-dialog { inset: auto 0 0 0; width: 100%; max-width: 100%; height: 84dvh; max-height: 84dvh; border-radius: 26px 26px 0 0; transform: none !important; }
   .os-ai-feed { max-height: none; }
 }

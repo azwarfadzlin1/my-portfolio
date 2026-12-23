@@ -1,0 +1,97 @@
+/* AI companion: draggable 3D robot with organic random-walk cursor following and iOS glass speech bubbles. */
+.os-companion { position: fixed; right: 16px; bottom: 20px; width: 140px; height: 140px; z-index: 44; pointer-events: none; will-change: transform; touch-action: none; }
+.os-companion[data-peeking="true"] .os-companion-hide { display: none; }
+.os-companion, .os-companion *:focus, .os-companion *:focus-visible { outline: none !important; box-shadow: none; }
+.os-companion-body { position: absolute; inset: 0; display: block; padding: 0; border: 0; border-radius: 42%; background: transparent; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.os-companion[data-dragging="true"] .os-companion-body { cursor: grabbing; }
+.os-companion-fallback { position: absolute; inset: 22px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #1E8BFF, #007AFF); color: #fff; box-shadow: 0 8px 22px rgba(0, 122, 255, 0.32); }
+
+.os-companion-bubble {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  width: max-content;
+  max-width: min(236px, 64vw);
+  padding: 11px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(190%) blur(22px);
+  -webkit-backdrop-filter: saturate(190%) blur(22px);
+  color: #1c1c1e;
+  font-size: 12.5px;
+  font-weight: 450;
+  letter-spacing: -0.01em;
+  line-height: 1.48;
+  box-shadow: 0 14px 36px -8px rgba(15, 23, 42, 0.18), 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+  pointer-events: auto;
+  animation: os-companion-pop .22s cubic-bezier(.22, 1, .36, 1);
+}
+.os-companion-bubble[data-side="left"] { right: 10px; }
+.os-companion-bubble[data-side="right"] { left: 10px; }
+.os-companion-bubble p { margin: 0; text-wrap: pretty; }
+.os-companion-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  border-right: 0.5px solid rgba(15, 23, 42, 0.09);
+  border-bottom: 0.5px solid rgba(15, 23, 42, 0.09);
+  transform: rotate(45deg);
+}
+.os-companion-bubble[data-side="left"]::after { right: 44px; }
+.os-companion-bubble[data-side="right"]::after { left: 44px; }
+
+.os-companion-ask {
+  margin-top: 8px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #007aff;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background-color .16s ease, transform .12s ease;
+}
+.os-companion-ask:hover { background: #0066d6; }
+.os-companion-ask:active { transform: scale(0.97); }
+
+/* At home (bottom-right) the bubble sits to the left of the robot so it never covers the app icons above it. */
+.os-companion-bubble[data-vert="home"] { bottom: 18px; left: auto; right: calc(100% + 6px); }
+.os-companion-bubble[data-vert="home"]::after { left: auto; right: -5px; bottom: 26px; border: 0; border-top: 0.5px solid rgba(15, 23, 42, 0.09); border-right: 0.5px solid rgba(15, 23, 42, 0.09); }
+/* Near the top of the screen the bubble opens below the robot. */
+.os-companion-bubble[data-vert="down"] { top: calc(100% + 6px); bottom: auto; }
+.os-companion-bubble[data-vert="down"]::after { top: -5px; bottom: auto; border: 0; border-left: 0.5px solid rgba(15, 23, 42, 0.09); border-top: 0.5px solid rgba(15, 23, 42, 0.09); }
+
+.os-companion-hide {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(242, 242, 247, 0.92);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+  color: #3c3c43;
+  opacity: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity .15s ease, background-color .15s ease;
+}
+.os-companion-hide:hover { background: #e5e5ea; }
+.os-companion:hover .os-companion-hide { opacity: 1; }
+@media (hover: none) { .os-companion-hide { opacity: .85; } }
+
+@keyframes os-companion-pop { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .os-companion-bubble { animation: none; } }
+
+@media (max-width: 899px) {
+  .os-companion { width: 96px; height: 96px; right: 10px; bottom: 96px; }
+}

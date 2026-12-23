@@ -36,7 +36,26 @@ const SYNONYMS: Record<string, string[]> = {
   cert: ["certifications", "aws", "awards", "clf-c02"],
   certs: ["certifications", "aws", "awards", "clf-c02"],
   reach: ["contact", "email", "linkedin", "whatsapp"],
-  hire: ["contact", "availability", "resume", "email"],
+  hire: ["contact", "availability", "resume", "email", "start", "date", "timeline"],
+  date: ["availability", "start", "end", "december", "fiuu", "experian", "timeline"],
+  dates: ["availability", "start", "end", "december", "fiuu", "experian", "timeline"],
+  start: ["availability", "date", "december", "fiuu", "timeline"],
+  available: ["availability", "hire", "full-time", "start", "date", "timeline"],
+  fun: ["fun", "fact", "trivia", "valorant", "badminton", "jarvis", "jackson", "fiuu"],
+  fact: ["fun", "fact", "trivia", "valorant", "badminton", "jarvis", "jackson"],
+  hobby: ["hobbies", "badminton", "valorant", "gaming", "music", "hardware"],
+  hobbies: ["hobbies", "badminton", "valorant", "gaming", "music", "hardware"],
+  hobi: ["hobbies", "badminton", "valorant", "gaming", "music"],
+  game: ["valorant", "gaming", "fiuu", "esports"],
+  games: ["valorant", "gaming", "fiuu", "esports"],
+  asal: ["kelantan", "selangor", "malaysian", "hometown"],
+  hometown: ["kelantan", "selangor", "malaysian"],
+  kerja: ["fiuu", "experian", "availability", "hire"],
+  belajar: ["ukm", "kpm", "education", "cgpa"],
+  projek: ["unimove", "jomeco", "fiuu", "online-card", "portfolio"],
+  character: ["personality", "builder", "curious", "humble", "values"],
+  strength: ["personality", "unique", "builder", "curious", "values"],
+  strengths: ["personality", "unique", "builder", "curious", "values"],
   cv: ["resume", "contact", "education"],
   ml: ["tensorflow", "tflite", "jomeco", "ai"],
 };
@@ -154,7 +173,12 @@ export function retrieveKnowledge(
 
   // Default overview + contact chunks for generic greetings like "hi" / "hello"
   return chunks
-    .filter((c) => c.id === "bio-overview" || c.id === "fiuu-overview" || c.id === "contact-availability")
+    .filter(
+      (c) =>
+        c.id === "personal-identity" ||
+        c.id === "fiuu-epp-internship" ||
+        c.id === "timeline-availability",
+    )
     .slice(0, topK)
     .map((c) => ({ ...c, score: 0.1 }));
 }
@@ -177,8 +201,5 @@ export function buildLocalGroundedReply(query: string, topChunks: RetrievedChunk
     return "I don't have a specific verified note on that topic in Azwar's portfolio. Try asking about his FIUU internship, Experian roles, UniMove, JomEco, AWS skills, UKM degree, or email him at azwarfadzlin1@gmail.com.";
   }
 
-  return topChunks
-    .slice(0, 2)
-    .map((chunk) => chunk.content)
-    .join("\n\n");
+  return topChunks[0].content;
 }
