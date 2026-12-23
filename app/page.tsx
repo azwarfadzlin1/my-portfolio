@@ -7,9 +7,11 @@ import ResumeFolders from "@/components/desktop/ResumeFolders";
 import ExpertiseMarquee from "@/components/desktop/ExpertiseMarquee";
 import ScrollChoreography from "@/components/desktop/ScrollChoreography";
 import AiAssistant, { AiMenuTrigger } from "@/components/desktop/AiAssistant";
+import AiCompanion from "@/components/desktop/AiCompanion";
 import VisitorCounter from "@/components/VisitorCounter";
 import "./preview/preview.css";
 import "./resume-folders.css";
+import "./companion.css";
 
 export const metadata: Metadata = {
   title: "Azwar Fadzlin | A little desktop, a lot of possibilities",
@@ -43,6 +45,7 @@ export default function PortfolioPage() {
     <footer className="os-footer"><a href="#home" className="os-monogram">af.</a><span>Azwar Fadzlin &copy; 2026</span><VisitorCounter variant="desktop" /></footer>
     <DesktopDock />
     <AiAssistant />
+    <AiCompanion />
     <ScrollChoreography />
   </div>;
 }

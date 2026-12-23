@@ -120,7 +120,7 @@
 .os-status-bar .os-ai-trigger + .os-resume-link { margin-left: 0; }
 .os-app-ai { border: 0; background: linear-gradient(145deg, #0b73e5, #4f46e5); color: #fff !important; display: grid; place-items: center; border-radius: 12px; width: 100%; height: 100%; box-shadow: 0 4px 12px #0b73e535; }
 .os-app-ai svg { width: 20px; height: 20px; color: #fff; }
-.os-ai-dialog { width: min(560px, calc(100% - 28px)); max-height: min(82dvh, 660px); overflow: hidden; }
+.os-ai-dialog { inset: auto 16px 164px auto; margin: 0; width: min(400px, calc(100vw - 32px)); max-height: min(72dvh, 600px); overflow: hidden; z-index: 45; }
 .os-ai-dialog[open] { display: flex; flex-direction: column; }
 .os-ai-window-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: #242b36; font-size: 11.5px; }
 .os-ai-window-title svg { color: #0869d4; }
@@ -146,7 +146,10 @@
 .os-ai-form input::placeholder { color: #7a828f; }
 .os-ai-form button { width: 34px; height: 34px; border-radius: 8px; border: 0; background: #0869d4; color: #fff; display: grid; place-items: center; flex-shrink: 0; }
 .os-ai-form button:disabled { background: #c7ced9; cursor: not-allowed; }
+@media (max-width: 899px) {
+  .os-ai-dialog { bottom: 204px; }
+}
 @media (max-width: 639px) {
-  .os-ai-dialog { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .os-ai-dialog { inset: 0; width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
   .os-ai-feed { max-height: none; }
 }

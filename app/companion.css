@@ -1,0 +1,33 @@
+/* AI companion: a small 3D robot that sits in a corner and visits things the cursor lingers on. */
+.os-companion { position: fixed; right: 16px; bottom: 20px; width: 128px; height: 128px; z-index: 40; pointer-events: none; will-change: transform; }
+.os-companion-body { position: absolute; inset: 0; display: block; padding: 0; border: 0; border-radius: 42%; background: transparent; pointer-events: auto; cursor: pointer; }
+.os-companion-fallback { position: absolute; inset: 22px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #0b73e5, #4f46e5); color: #fff; box-shadow: 0 6px 18px #0b73e540; }
+
+.os-companion-bubble { position: absolute; bottom: calc(100% + 4px); width: max-content; max-width: min(230px, 62vw); padding: 10px 12px; border: 1px solid #dfe2e9; border-radius: 14px; background: #fff; color: #1e2430; font-size: 12px; line-height: 1.5; box-shadow: 0 12px 35px -10px #2c364533, 0 1px 3px #27334712; pointer-events: auto; animation: os-companion-pop .18s ease-out; }
+.os-companion-bubble[data-side="left"] { right: 10px; }
+.os-companion-bubble[data-side="right"] { left: 10px; }
+.os-companion-bubble p { margin: 0; text-wrap: pretty; }
+.os-companion-bubble::after { content: ""; position: absolute; bottom: -6px; width: 10px; height: 10px; background: #fff; border-right: 1px solid #dfe2e9; border-bottom: 1px solid #dfe2e9; transform: rotate(45deg); }
+.os-companion-bubble[data-side="left"]::after { right: 44px; }
+.os-companion-bubble[data-side="right"]::after { left: 44px; }
+.os-companion-ask { margin-top: 8px; padding: 5px 11px; border: 0; border-radius: 999px; background: #eef4fd; color: #0758b2; font-size: 11px; font-weight: 650; }
+
+/* At home (bottom-right) the bubble sits to the left of the robot so it never covers the app icons above it. */
+.os-companion-bubble[data-vert="home"] { bottom: 18px; left: auto; right: calc(100% + 4px); }
+.os-companion-bubble[data-vert="home"]::after { left: auto; right: -6px; bottom: 26px; border: 0; border-top: 1px solid #dfe2e9; border-right: 1px solid #dfe2e9; }
+/* Near the top of the screen the bubble opens below the robot. */
+.os-companion-bubble[data-vert="down"] { top: calc(100% + 4px); bottom: auto; }
+.os-companion-bubble[data-vert="down"]::after { top: -6px; bottom: auto; border: 0; border-left: 1px solid #dfe2e9; border-top: 1px solid #dfe2e9; }
+.os-companion-ask:hover { background: #dce9fc; }
+
+.os-companion-hide { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 1px solid #dfe2e9; border-radius: 50%; background: #fff; color: #596273; opacity: 0; pointer-events: auto; transition: opacity .15s; }
+.os-companion:hover .os-companion-hide, .os-companion-hide:focus-visible { opacity: 1; }
+@media (hover: none) { .os-companion-hide { opacity: .85; } }
+
+@keyframes os-companion-pop { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .os-companion-bubble { animation: none; } }
+
+/* Smaller robot on tablets and phones, lifted above the dock. */
+@media (max-width: 899px) {
+  .os-companion { width: 96px; height: 96px; right: 10px; bottom: 96px; }
+}

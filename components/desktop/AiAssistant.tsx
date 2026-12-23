@@ -32,8 +32,17 @@ const INITIAL_TURN: ChatTurn = {
     "Hi! I'm Azwar's Mini-RAG assistant. Ask me anything about his fintech work at FIUU, Android apps (UniMove & JomEco), AWS serverless architecture, UKM degree, or contact details.",
 };
 
-export function openAzwarAi(opener?: HTMLElement | null) {
-  window.dispatchEvent(new CustomEvent("open-azwar-ai", { detail: { opener } }));
+export function openAzwarAi(opener?: HTMLElement | null, question?: string) {
+  window.dispatchEvent(new CustomEvent("open-azwar-ai", { detail: { opener, question } }));
+}
+
+// The 3D companion listens to these to show thinking / happy / curious moods.
+export function emitCompanionMood(mood: "thinking" | "happy" | "curious" | "idle") {
+  window.dispatchEvent(new CustomEvent("azwar-ai-mood", { detail: { mood } }));
+}
+
+function emitChatState(open: boolean) {
+  window.dispatchEvent(new CustomEvent("azwar-ai-state", { detail: { open } }));
 }
 
 export function AiMenuTrigger() {
@@ -63,6 +72,7 @@ export default function AiAssistant() {
   const openerRef = useRef<HTMLElement | null>(null);
   const tokenRef = useRef<string | null>(null);
   const turnSeq = useRef(0);
+  const sendRef = useRef<((question: string) => Promise<void>) | null>(null);
 
   const [turns, setTurns] = useState<ChatTurn[]>([INITIAL_TURN]);
   const [input, setInput] = useState("");
@@ -93,17 +103,28 @@ export default function AiAssistant() {
 
   useEffect(() => {
     function handleOpen(event: Event) {
-      const custom = event as CustomEvent<{ opener?: HTMLElement | null }>;
+      const custom = event as CustomEvent<{ opener?: HTMLElement | null; question?: string }>;
       openerRef.current = custom.detail?.opener ?? (document.activeElement as HTMLElement | null);
       const dialog = dialogRef.current;
       if (dialog && !dialog.open) {
-        dialog.showModal();
+        // Non-modal, so the page and the robot stay visible and usable behind the panel.
+        dialog.show();
+        emitChatState(true);
         void ensureSessionToken();
         setTimeout(() => inputRef.current?.focus(), 30);
       }
+      const question = custom.detail?.question;
+      if (question) setTimeout(() => void sendRef.current?.(question), 80);
+    }
+    function handleClose() {
+      dialogRef.current?.close();
     }
     window.addEventListener("open-azwar-ai", handleOpen);
-    return () => window.removeEventListener("open-azwar-ai", handleOpen);
+    window.addEventListener("close-azwar-ai", handleClose);
+    return () => {
+      window.removeEventListener("open-azwar-ai", handleOpen);
+      window.removeEventListener("close-azwar-ai", handleClose);
+    };
   }, []);
 
   useEffect(() => {
@@ -138,6 +159,7 @@ export default function AiAssistant() {
     setInput("");
     setError(null);
     setLoading(true);
+    emitCompanionMood("thinking");
 
     try {
       let token = await ensureSessionToken();
@@ -179,6 +201,7 @@ export default function AiAssistant() {
       }
 
       if (data.mode) setMode(data.mode);
+      emitCompanionMood("happy");
 
       turnSeq.current += 1;
       const replyId = `a-${turnSeq.current}`;
@@ -192,20 +215,31 @@ export default function AiAssistant() {
         },
       ]);
     } catch (err) {
+      emitCompanionMood("curious");
       setError(err instanceof Error ? err.message : "Request failed. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
+  useEffect(() => {
+    sendRef.current = sendQuestion;
+  });
+
   return (
     <dialog
       ref={dialogRef}
       className="os-project-dialog os-ai-dialog"
       aria-labelledby="azwar-ai-title"
-      onClose={() => openerRef.current?.focus()}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) closeDialog();
+      onClose={() => {
+        emitChatState(false);
+        openerRef.current?.focus();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          closeDialog();
+        }
       }}
     >
       <div className="os-window-bar">
