@@ -441,7 +441,7 @@
       "resume",
       "kerja"
     ],
-    "content": "Key timeline: Azwar's expected completion for his Bachelor of Software Engineering (Honours) at UKM is December 2026, alongside wrapping up his Product Development Internship at Fiuu (August 2026 – December 2026). Previously he completed his Diploma in Computer Science at KPM Beranang in June 2024 and worked at Experian Malaysia (IT Support Intern Aug–Nov 2023, Desktop Vulnerability Management Intern Dec 2023–Jan 2024, Service Desk Analyst Contract Aug 2023–Aug 2024). As he finishes his degree and internship in December 2026, he is actively transitioning into full-time software engineering opportunities—reach him directly at azwarfadzlin1@gmail.com, WhatsApp +60 14-2913-880, or LinkedIn https://linkedin.com/in/azwarfadzlin/ to confirm his exact availability and start schedule.",
+    "content": "Azwar’s Product Development Internship at Fiuu was scheduled for August–December 2026. Previously he completed his Diploma in Computer Science at KPM Beranang in June 2024 and worked at Experian Malaysia (IT Support Intern Aug–Nov 2023, Desktop Vulnerability Management Intern Dec 2023–Jan 2024, Service Desk Analyst Contract Aug 2023–Aug 2024). Azwar is open to full-time software engineering roles. His exact start date and salary expectations are unconfirmed. For scheduling, contact him at azwarfadzlin1@gmail.com, WhatsApp +60 14-2913-880, or LinkedIn https://linkedin.com/in/azwarfadzlin/ to confirm his exact availability and start schedule.",
     "embedding": [
       -0.05573,
       0.0358,
@@ -852,7 +852,7 @@
       "40 programs",
       "belajar"
     ],
-    "content": "Azwar pursued a Bachelor of Software Engineering (Information Systems) with Honours at Universiti Kebangsaan Malaysia (UKM), Faculty of Information Science and Technology (FTSM), as a direct-entry degree student after his diploma. Latest reported CGPA: 3.88 / 4.00 as an IESP MARA Scholar, with expected completion in December 2026 and Final Year Project UniMove. At UKM he served in the Faculty Student Secretariat (PERTAMA UKM), Kolej Pendeta Za'ba Exco (Bureau TTK), and served as technical lead across 40+ university programs.",
+    "content": "Azwar pursued a Bachelor of Software Engineering (Information Systems) with Honours at Universiti Kebangsaan Malaysia (UKM), Faculty of Information Science and Technology (FTSM), as a direct-entry degree student after his diploma. Latest reported CGPA: 3.88 / 4.00 as an IESP MARA Scholar, with UniMove as his final year project. Degree completion was estimated for December 2026 in his notes and March 2027 on his education page. The final graduation date is unconfirmed. At UKM he served in the Faculty Student Secretariat (PERTAMA UKM), Kolej Pendeta Za'ba Exco (Bureau TTK), and served as technical lead across 40+ university programs.",
     "embedding": [
       -0.00624,
       0.05377,
@@ -4132,7 +4132,7 @@
       "fitness",
       "running"
     ],
-    "content": "UniMove is Azwar's UKM final-year project: a cross-platform campus fitness and running ecosystem connecting a native Android app (Kotlin, Jetpack Compose, MVVM, Google Maps GPS tracking), a connected web platform, and Wear OS smartwatch tracking, synced via Firebase Auth and Firestore with leaderboards, challenges, and a community feed. Azwar independently debugged multi-device sync across phone, web, and watch, and validated UniMove across 16 use cases, 50 test conditions, 13 integration tests, and UAT with 10 students and 1 administrator. Source: https://github.com/azwarfadzlin1/UniMove.",
+    "content": "UniMove is Azwar's UKM final-year project: a cross-platform campus fitness and running ecosystem connecting a native Android app (Kotlin, Jetpack Compose, MVVM, Google Maps GPS tracking), a connected web platform, and Wear OS smartwatch tracking, synced via Firebase Auth and Firestore with leaderboards, challenges, and a community feed. Azwar independently debugged multi-device sync across phone, web, and watch, and validated UniMove across 16 use cases, 50 test conditions, 13 integration tests, and UAT with 10 students and 1 administrator. Documented capability: GPS tracking. Unverified capabilities: offline run recording, storing runs without a signal, and syncing them later. No offline support has been confirmed for UniMove. Source: https://github.com/azwarfadzlin1/UniMove.",
     "embedding": [
       -0.07031,
       -0.05746,
@@ -4540,7 +4540,7 @@
       "android",
       "kotlin"
     ],
-    "content": "JomEco is an Android sustainability app encouraging eco-friendly habits through on-device machine learning. Built with Kotlin, Material 3, MVVM, TensorFlow Lite (model.tflite), CameraX, ML Kit barcode scanning, offline Room storage, and environmental/community event sync, it classifies waste locally with zero network latency.",
+    "content": "JomEco is an Android sustainability app encouraging eco-friendly habits through on-device machine learning. Built with Kotlin, Material 3, MVVM, TensorFlow Lite (model.tflite), CameraX, ML Kit barcode scanning, offline Room storage, and environmental/community event sync, it classifies waste locally without needing a network for inference. This does not establish that all features work offline.",
     "embedding": [
       -0.01464,
       0.03528,
@@ -4947,7 +4947,7 @@
       "3d robot",
       "chatbot"
     ],
-    "content": "Azwar.me is Azwar's personal portfolio and creative engineering sandbox (Next.js 16, React 19, TypeScript, Tailwind CSS, Framer Motion, Three.js). It features an interactive desktop OS UI, a live MET Malaysia weather route, a cost-capped & brute-force-hardened AWS serverless visitor counter (API Gateway + Python Lambda SHA-256 IP dedup + DynamoDB TTL), and this live-streaming 3D robot AI companion powered by build-time Mini-RAG and Cloudflare Workers AI.",
+    "content": "Azwar.me is Azwar's personal portfolio and creative engineering sandbox (Next.js 16, React 19, TypeScript, Tailwind CSS, Framer Motion, Three.js). It features an interactive desktop OS UI, a live MET Malaysia weather route, a cost-capped & brute-force-hardened AWS serverless visitor counter (API Gateway + Python Lambda SHA-256 IP dedup + DynamoDB TTL), and this 3D robot companion powered by Cloudflare Workers AI, public portfolio notes, and recent conversation history.",
     "embedding": [
       -0.05472,
       0.00168,
@@ -6993,7 +6993,7 @@
       "ai engineer",
       "fintech"
     ],
-    "content": "Azwar's goal is to grow into a versatile software engineer capable of taking ideas from zero to reliable production products—with strong interest in Android/Kotlin, backend, full-stack, AI-powered engineering, cloud, automation, and fintech, and a long-term spark for tech entrepreneurship. What makes him rare as a fresh graduate is seeing software from every angle: the developer building it, the QA/UAT tester breaking it, the fintech product team shipping it, and the Experian IT/security analyst supporting real users.",
+    "content": "Azwar's goal is to grow into a versatile software engineer capable of taking ideas from zero to reliable production products—with strong interest in Android/Kotlin, backend, full-stack, AI-powered engineering, cloud, automation, and fintech, and a long-term spark for tech entrepreneurship. His experience spans several perspectives: the developer building it, the QA/UAT tester breaking it, the fintech product team shipping it, and the Experian IT/security analyst supporting real users.",
     "embedding": [
       -0.03143,
       0.06433,

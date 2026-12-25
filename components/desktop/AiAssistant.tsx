@@ -1,5 +1,6 @@
 "use client";
 
+import { recentConversation } from "@/lib/companionConversation";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, Folder, RotateCcw, X } from "lucide-react";
 
@@ -9,7 +10,7 @@ type ChatSource = {
   section: string;
 };
 
-type ChatMode = "cloudflare-lora" | "cloudflare-llm" | "local-rag";
+type ChatMode = "cloudflare-lora" | "cloudflare-llm" | "ollama";
 
 type ChatTurn = {
   id: string;
@@ -31,23 +32,25 @@ type CardAttachment = {
   };
 };
 
-const QUICK_PILLS = [
-  { label: "Available Date", question: "When can Azwar start full-time?" },
-  { label: "Fun Fact", question: "Drop a fun fact about Azwar" },
-  { label: "FIUU Work", question: "What is he doing at FIUU right now?" },
-  { label: "UniMove", question: "Tell me about UniMove" },
-  { label: "JomEco", question: "Tell me about JomEco" },
-];
+function chooseStarters(groups: string[][]) {
+  return groups.map(group => group[Math.floor(Math.random() * group.length)]);
+}
 
 const INITIAL_TURN: ChatTurn = {
   id: "welcome",
   role: "assistant",
   content:
-    "Hey! I'm Azwar's desk bot. Ask me when he can start full-time, what he's up to at FIUU, a random fun fact — or literally anything.",
+    "Hey, I’m Jarvis, Azwar’s desk bot. I know his projects, his ambitions, and what he means by “one last commit.” What would you like to know?",
 };
 
 export function openAzwarAi(opener?: HTMLElement | null, question?: string) {
   window.dispatchEvent(new CustomEvent("open-azwar-ai", { detail: { opener, question } }));
+}
+
+export function CompanionContactButton() {
+  return <button type="button" aria-haspopup="dialog" onClick={event => openAzwarAi(event.currentTarget)}>
+    Chat with Jarvis
+  </button>;
 }
 
 export function emitCompanionMood(mood: "thinking" | "happy" | "curious" | "idle") {
@@ -84,30 +87,10 @@ function MiniRobotAvatarSvg() {
   );
 }
 
-export function AiMenuTrigger() {
-  return (
-    <button
-      type="button"
-      className="os-ai-trigger"
-      onClick={(event) => {
-        event.currentTarget.blur();
-        openAzwarAi(null);
-      }}
-      aria-haspopup="dialog"
-    >
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z" />
-        <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
-      </svg>
-      <span>Ask AI</span>
-    </button>
-  );
-}
-
 const MODE_SUBTITLES: Record<ChatMode, string> = {
+  "ollama": "Local · Llama 3 8B",
   "cloudflare-lora": "Live · Custom LoRA",
-  "cloudflare-llm": "Live · Llama 3.3 70B",
-  "local-rag": "Online · Portfolio Guide",
+  "cloudflare-llm": "Live · Portfolio AI",
 };
 
 // Only attach a folder card when the conversation specifically touches one of the 4 desktop project folders
@@ -219,7 +202,7 @@ function FormattedMessage({ content, isUser }: { content: string; isUser: boolea
   );
 }
 
-export default function AiAssistant() {
+export default function AiAssistant({ starterGroups }: { starterGroups: string[][] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
@@ -229,11 +212,12 @@ export default function AiAssistant() {
   const dragRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null);
 
   const [turns, setTurns] = useState<ChatTurn[]>([INITIAL_TURN]);
+  const [starters, setStarters] = useState(starterGroups.map(group => group[0]));
   const [input, setInput] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [waitingFirstToken, setWaitingFirstToken] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState<ChatMode>("cloudflare-llm");
+  const [mode, setMode] = useState<ChatMode | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sheetOffset, setSheetOffset] = useState({ x: 0, y: 0 });
 
@@ -262,7 +246,10 @@ export default function AiAssistant() {
       const custom = event as CustomEvent<{ opener?: HTMLElement | null; question?: string }>;
       const dialog = dialogRef.current;
       if (dialog && !dialog.open) {
-        dialog.show();
+        setStarters(chooseStarters(starterGroups));
+        handleResize();
+        if (window.matchMedia("(max-width: 899px), (pointer: coarse)").matches) dialog.showModal();
+        else dialog.show();
         requestAnimationFrame(() => emitChatState(true, dialog));
         void ensureSessionToken();
       }
@@ -274,17 +261,26 @@ export default function AiAssistant() {
     }
     function handleResize() {
       const dialog = dialogRef.current;
+      const viewport = window.visualViewport;
+      if (dialog && viewport) {
+        dialog.style.setProperty("--chat-height", viewport.height + "px");
+        dialog.style.setProperty("--chat-top", viewport.offsetTop + "px");
+      }
       if (dialog?.open) emitChatState(true, dialog);
     }
+    window.visualViewport?.addEventListener("resize", handleResize);
+    window.visualViewport?.addEventListener("scroll", handleResize);
     window.addEventListener("open-azwar-ai", handleOpen);
     window.addEventListener("close-azwar-ai", handleClose);
     window.addEventListener("resize", handleResize);
     return () => {
+      window.visualViewport?.removeEventListener("resize", handleResize);
+      window.visualViewport?.removeEventListener("scroll", handleResize);
       window.removeEventListener("open-azwar-ai", handleOpen);
       window.removeEventListener("close-azwar-ai", handleClose);
       window.removeEventListener("resize", handleResize);
     };
-  }, []);
+  }, [starterGroups]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -337,10 +333,7 @@ export default function AiAssistant() {
       content: question,
     };
 
-    const historyPayload = turns
-      .filter((t) => t.id !== "welcome" && !t.streaming)
-      .slice(-4)
-      .map((t) => ({ role: t.role, content: t.content }));
+    const historyPayload = recentConversation(turns.filter(t => t.id !== "welcome" && !t.streaming));
 
     setTurns((prev) => [...prev, userTurn]);
     setInput("");
@@ -392,6 +385,7 @@ export default function AiAssistant() {
         const decoder = new TextDecoder();
         let buffer = "";
         let startedBubble = false;
+        let finished = false;
         let pendingSources: ChatSource[] | undefined;
 
         while (true) {
@@ -441,6 +435,7 @@ export default function AiAssistant() {
                   );
                 }
               } else if (evt.type === "done") {
+                finished = true;
                 setWaitingFirstToken(false);
                 setTurns((prev) =>
                   prev.map((t) => (t.id === replyId ? { ...t, streaming: false } : t)),
@@ -452,11 +447,7 @@ export default function AiAssistant() {
           }
         }
 
-        // Ensure streaming flag is cleared when reader ends
-        setWaitingFirstToken(false);
-        setTurns((prev) =>
-          prev.map((t) => (t.id === replyId ? { ...t, streaming: false } : t)),
-        );
+        if (!finished || !startedBubble) throw new Error("Reply interrupted. Please try again.");
         emitCompanionMood("happy");
       } else {
         const data = (await response.json()) as {
@@ -478,6 +469,8 @@ export default function AiAssistant() {
         ]);
       }
     } catch (err) {
+      setTurns((prev) => prev.filter((turn) => !turn.streaming && turn.id !== userTurn.id));
+      setInput(question);
       setWaitingFirstToken(false);
       emitCompanionMood("curious");
       setError(err instanceof Error ? err.message : "Request failed. Please try again.");
@@ -493,7 +486,7 @@ export default function AiAssistant() {
 
   function startHeaderDrag(event: React.PointerEvent<HTMLDivElement>) {
     if ((event.target as HTMLElement).closest("button")) return;
-    if (window.matchMedia("(max-width: 639px)").matches) return;
+    if (window.matchMedia("(max-width: 899px), (pointer: coarse)").matches) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = {
       startX: event.clientX,
@@ -551,8 +544,8 @@ export default function AiAssistant() {
               <i className="os-ios-dot" />
             </span>
             <div className="os-ios-titles">
-              <strong id="azwar-ai-title">Azwar AI</strong>
-              <span>{MODE_SUBTITLES[mode]}</span>
+              <strong id="azwar-ai-title">Jarvis</strong>
+              <span>{mode ? MODE_SUBTITLES[mode] : "Azwar’s desk companion"}</span>
             </div>
           </div>
           <div className="os-ios-actions">
@@ -565,6 +558,8 @@ export default function AiAssistant() {
               onClick={(event) => {
                 event.currentTarget.blur();
                 setTurns([INITIAL_TURN]);
+                setStarters(chooseStarters(starterGroups));
+                setInput("");
                 setError(null);
               }}
             >
@@ -587,7 +582,6 @@ export default function AiAssistant() {
 
       <div className="os-ai-body">
         <div ref={feedRef} className="os-ai-feed" role="log" aria-live="polite">
-          <span className="os-ios-timestamp">iMessage · Today</span>
           {turns.map((turn, idx) => {
             const prevUser =
               idx > 0 && turns[idx - 1]?.role === "user" ? turns[idx - 1].content : undefined;
@@ -641,21 +635,21 @@ export default function AiAssistant() {
         )}
 
         <div className="os-ios-composer-dock">
-          <div className="os-ios-quickbar" aria-label="Quick topics">
-            {QUICK_PILLS.map((pill) => (
+          {turns.length === 1 && <div className="os-ios-quickbar" aria-label="Quick topics">
+            {starters.map((question) => (
               <button
-                key={pill.label}
+                key={question}
                 type="button"
                 disabled={busy}
                 onClick={(event) => {
                   event.currentTarget.blur();
-                  void sendQuestion(pill.question);
+                  void sendQuestion(question);
                 }}
               >
-                {pill.label}
+                {question}
               </button>
             ))}
-          </div>
+          </div>}
 
           <form
             className="os-ai-form"
@@ -678,10 +672,11 @@ export default function AiAssistant() {
               ref={inputRef}
               type="text"
               value={input}
-              maxLength={280}
+              maxLength={1600}
               placeholder="Message Azwar AI..."
               aria-label="Message Azwar AI"
-              disabled={busy}
+              enterKeyHint="send"
+              readOnly={busy}
               onChange={(event) => setInput(event.target.value)}
             />
             <button

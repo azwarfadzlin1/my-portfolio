@@ -5,7 +5,11 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const envPath = path.join(rootDir, ".env.local");
-const knowledgePath = path.join(rootDir, "data", "knowledge.json");
+const sources = [
+  { file: "knowledge.json", describe: c => [c.title, c.tags.join(", "), c.content].join(". ") },
+  { file: "stories.json", describe: c => c.text },
+  { file: "companion-persona.json", describe: c => [c.kind, c.question, c.text].join(". ") },
+];
 
 function loadEnvLocal() {
   if (!fs.existsSync(envPath)) return;
@@ -33,8 +37,12 @@ if (!accountId || !apiToken) {
   process.exit(1);
 }
 
-const chunks = JSON.parse(fs.readFileSync(knowledgePath, "utf8"));
-const texts = chunks.map((c) => `${c.title}. Keywords: ${c.tags.join(", ")}. ${c.content}`);
+const documents = sources.map(({ file, describe }) => {
+  const location = path.join(rootDir, "data", file);
+  const entries = JSON.parse(fs.readFileSync(location, "utf8"));
+  return { location, entries, texts: entries.map(describe) };
+});
+const texts = documents.flatMap(doc => doc.texts);
 
 console.log(`Computing @cf/baai/bge-small-en-v1.5 embeddings for ${texts.length} chunks...`);
 
@@ -59,15 +67,18 @@ if (!response.ok) {
 const json = await response.json();
 const vectors = json?.result?.data;
 
-if (!Array.isArray(vectors) || vectors.length !== chunks.length) {
+if (!Array.isArray(vectors) || vectors.length !== texts.length || vectors.some(v => !Array.isArray(v) || !v.length || !v.every(Number.isFinite))) {
   console.error("Unexpected embedding payload shape:", json);
   process.exit(1);
 }
 
-const updated = chunks.map((chunk, idx) => ({
-  ...chunk,
-  embedding: vectors[idx].map((v) => Number(v.toFixed(5))),
-}));
-
-fs.writeFileSync(knowledgePath, `${JSON.stringify(updated, null, 2)}\n`, "utf8");
-console.log(`Saved ${updated.length} precomputed 384-dim embeddings to data/knowledge.json`);
+let offset = 0;
+for (const { entries, location } of documents) {
+  const updated = entries.map((entry, i) => ({
+    ...entry,
+    embedding: vectors[offset + i].map(value => Number(value.toFixed(5))),
+  }));
+  fs.writeFileSync(location, JSON.stringify(updated, null, 2) + "\n", "utf8");
+  offset += entries.length;
+}
+console.log("Saved embeddings for " + offset + " portfolio notes.");

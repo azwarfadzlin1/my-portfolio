@@ -1,30 +1,23 @@
-# Azwar AI Assistant — Build-Time Mini-RAG + Cloudflare Workers AI LoRA
+# Azwar’s AI companion
 
-This folder contains the fine-tuning dataset generator and Google Colab notebook for Azwar's portfolio assistant (`/api/chat` + `components/desktop/AiAssistant.tsx`).
+Cloudflare Workers AI writes the replies. The context model sees the public profile and up to 16 recent exchanges (12,000 history characters). It can select existing note IDs, never supply new facts. The response model receives those notes and the conversation. An empty selection means no personal notes are needed. Invalid selections fall back to the full public profile.
 
-## How It Works Right Now (Out of the Box)
-Even **before** you configure Cloudflare credentials, the chat widget works immediately using **Build-Time Mini-RAG** (`data/knowledge.json` + BM25/synonym retrieval in `lib/rag.ts`) and grounded local answers.
+A normal turn uses two inference calls. The context model can also answer if the response model fails, costing a third call. All calls count against the per-process daily cap of 400. If neither model can answer, the UI shows an error and restores the question. No answer cache or offline reply templates are used.
 
----
+On localhost in development, the server can fall back to an existing Ollama installation with `llama3:8b`. The local route ranks the same notes using the current question, recent questions and word rarity. Ollama receives the highest-ranked notes and conversation history. The first response may take longer as the model loads. The production route never contacts Ollama.
 
-## Phase 1: Enable Free Serverless LLM Inference (`< 1s` responses, $0/month)
+## Updating the companion
 
-1. Sign in to the [Cloudflare Dashboard](https://dash.cloudflare.com/) (Free plan includes **10,000 Workers AI Neurons/day**).
-2. Copy your **Account ID** from the Workers & Pages overview sidebar.
-3. Go to **My Profile → API Tokens → Create Token** using the **Workers AI (Read)** template.
-4. Add to `.env.local` (and your Vercel Environment Variables):
-   ```env
-   CF_ACCOUNT_ID=your_account_id_here
-   CF_API_TOKEN=your_workers_ai_token_here
-   ```
-5. *(Optional — Hybrid Vector + BM25 RAG)* Precompute 384-dim embeddings (`@cf/baai/bge-small-en-v1.5`) into `data/knowledge.json` once at build time:
-   ```bash
-   npm run rag:embed
-   ```
+- Put verified profile details in the content fields of `data/knowledge.json`. The runtime skips the duplicate fun-fact summary, tags and vectors.
+- Add public stories to `data/stories.json` as an array of objects with a `text` field. Include what happened, Azwar’s role and why he remembers it. These notes go to the model and may be shared with any visitor. Leave out secrets and other people’s private information.
+- The companion-persona JSON file holds Azwar’s personal accounts and labeled fictional desk-bot lore. Both the inference route and training generator read this file.
+- Style and conversation rules live in `lib/companionConversation.ts`. Changes to facts and stories require no training or embedding generation.
+- Set `CF_ACCOUNT_ID` and `CF_API_TOKEN` on the server. `CF_CHAT_MODEL` selects the writer, defaulting to GPT-OSS 120B. `CF_AI_MODEL` selects the context model, defaulting to Llama 3.3 70B. Using the same model for both skips selection. Setting `CF_LORA_ID` also skips selection and requires a compatible writer.
+- With Node 24, run `node --test scripts/test-conversation.mjs` for offline tests. Run `node scripts/test-companion.mjs 3177` against a local server on that port for eight live turns. This uses inference quota.
 
----
+## Optional training experiments
 
-## Phase 2: Train & Attach Your Custom LoRA Persona Adapter (Google Colab Free T4)
+The generator, training set and notebook are separate experiments. The running chat does not load the training examples. Review them for stale facts and compatibility before training any new adapter. The old Gemma 2B configuration is ignored by the route.
 
 1. **Regenerate `train.jsonl` anytime your portfolio facts change:**
    ```bash
@@ -34,15 +27,3 @@ Even **before** you configure Cloudflare credentials, the chat widget works imme
    - Open [Google Colab](https://colab.research.google.com/), upload `ai-finetune/azwar_lora_colab.ipynb`, and switch **Runtime → Change runtime type → T4 GPU**.
    - Run all cells and upload `ai-finetune/train.jsonl` when prompted.
    - Colab will download `azwar-lora-adapter.zip` (`adapter_model.safetensors` + `adapter_config.json`, `r=8`, unquantized `fp16`, ~18 MB — matching Cloudflare's `< 100 MB` & `rank <= 8` spec).
-3. **Upload the LoRA adapter to Cloudflare Workers AI:**
-   Unzip `azwar-lora-adapter.zip` into `./azwar-lora-adapter` and run:
-   ```bash
-   npx wrangler login
-   npx wrangler ai finetune create @cf/google/gemma-2b-it-lora azwar-persona ./azwar-lora-adapter
-   ```
-4. **Activate in `.env.local` / Vercel:**
-   ```env
-   CF_AI_MODEL=@cf/google/gemma-2b-it-lora
-   CF_LORA_ID=azwar-persona
-   ```
-   Restart `npm run dev` — the chat window header badge will switch to **`Mini-RAG + Custom LoRA`**.
