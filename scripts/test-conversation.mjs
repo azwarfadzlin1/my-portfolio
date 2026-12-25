@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { buildMessages, emphasizeEvidence, recentConversation, retrieveLocalEvidence } from "../lib/companionConversation.ts";
+import { answeredOutsideScope, buildMessages, parsePlan, replyLanguage, resolveIntent, recentConversation, retrieveLocalEvidence } from "../lib/companionConversation.ts";
 
 const pair = (user, assistant) => [{ role: "user", content: user }, { role: "assistant", content: assistant }];
 
@@ -43,16 +43,12 @@ test("only known details from this chat are highlighted", () => {
   assert.equal(buildMessages(notes, [], "Other?", "today")[0].content.match(/badminton/g)?.length, 1);
 });
 
-test("model selection can only emphasize existing profile entries", () => {
-  const profile = "First fact\nSecond fact\nThird fact";
-  for (const invalid of [null, "A fabricated answer", "[99]", '["invented"]']) {
-    assert.equal(emphasizeEvidence(profile, invalid), profile);
+test("only valid planner decisions can reach a writer", () => {
+  for (const raw of [null, "[]", "{}", '{"intent":"unrelated","language":"German","topic":""}']) {
+    assert.equal(parsePlan(raw), null);
   }
-  assert.equal(emphasizeEvidence(profile, "[]"), "");
-  const ranked = emphasizeEvidence(profile, '[1,1,42,"invented"]');
-  assert.ok(ranked.endsWith("Second fact"));
-  assert.equal(ranked, "Second fact");
-  assert.doesNotMatch(ranked, /invented/);
+  const plan = { intent: "conversation", language: "English", topic: "", allowLore: false };
+  assert.deepEqual(parsePlan(JSON.stringify(plan)), plan);
 });
 
 test("local retrieval grounds an unfamiliar anime question and its follow-up in the same account", () => {
@@ -64,4 +60,33 @@ test("local retrieval grounds an unfamiliar anime question and its follow-up in 
   assert.match(first.split("\n")[0], /Erwin Smith/);
   const second = retrieveLocalEvidence(profile, index, pair(question, "He likes Erwin Smith."), "Is that why he started watching it?");
   assert.match(second, /Attack on Titan/);
+});
+
+test("language corrections and informal English override a mistaken model guess", () => {
+  assert.equal(replyLanguage("why u speak in malay", [], "Manglish"), "English");
+  assert.equal(replyLanguage("what is azwar hobby", [], "Malay"), "English");
+  assert.equal(replyLanguage("Reply in Malay please", [], "English"), "Malay");
+  assert.equal(replyLanguage("another?", pair("Please use Manglish", "Okay."), "English"), "Manglish");
+  assert.equal(replyLanguage("English please", pair("Dalam bahasa Melayu", "Baik."), "Malay"), "English");
+});
+
+test("contradictory plans cannot turn an unrelated task into a portfolio fact", () => {
+  const index = "Azwar likes badminton and has an internship";
+  const wrong = { intent: "portfolio", language: "English", topic: "badminton" };
+  assert.equal(resolveIntent(wrong, "how to calculate equeation", index, pair("his hobbies?", "badminton")), "unrelated");
+  assert.equal(resolveIntent(wrong, "quadratic", index, pair("how to calculate equeation", "Which equation?")), "unrelated");
+  assert.equal(resolveIntent({ ...wrong, intent: "decision" }, "What did he agree to?", index, []), "portfolio");
+  assert.equal(resolveIntent({ ...wrong, intent: "decision" }, "you got that wrong", index, []), "conversation");
+});
+
+test("feedback can identify an earlier tutoring detour after the subject changes", () => {
+  const history = [
+    ...pair("what is azwar hobby", "He plays badminton."),
+    ...pair("quadratic", "Here is how to solve a quadratic using the formula."),
+    ...pair("I don't want to hire Azwar", "Understood."),
+  ];
+  const index = "Azwar hobbies badminton";
+  assert.equal(answeredOutsideScope(history, index), true);
+  history[3].content = "That is outside the scope of Azwar's portfolio.";
+  assert.equal(answeredOutsideScope(history, index), false);
 });

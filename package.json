@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "chat:eval": "node scripts/eval-companion.mjs",
     "rag:embed": "node scripts/build-embeddings.mjs",
     "rag:dataset": "node ai-finetune/generate-dataset.mjs"
   },

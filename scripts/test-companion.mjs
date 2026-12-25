@@ -19,12 +19,12 @@ async function ask(message, stream = true) {
   let reply;
   if (stream) {
     const events = (await response.text()).trim().split("\n\n").map(line => JSON.parse(line.slice(6)));
-    assert.match(events[0].mode, /^cloudflare-/);
+    assert.match(events[0].mode, /^(?:cloudflare-|ollama$)/);
     assert.equal(events.at(-1).type, "done");
     reply = events.map(event => event.text).join("");
   } else {
     const data = await response.json();
-    assert.match(data.mode, /^cloudflare-/);
+    assert.match(data.mode, /^(?:cloudflare-|ollama$)/);
     reply = data.reply;
   }
   assert.ok(reply.trim());

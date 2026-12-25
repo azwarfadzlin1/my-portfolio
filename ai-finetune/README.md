@@ -1,10 +1,27 @@
 # Azwar’s AI companion
 
-Cloudflare Workers AI writes the replies. The context model sees the public profile and up to 16 recent exchanges (12,000 history characters). It can select existing note IDs, never supply new facts. The response model receives those notes and the conversation. An empty selection means no personal notes are needed. Invalid selections fall back to the full public profile.
+Every turn starts with a model decision about the latest message, its subject and the reply language. The server validates that decision. Portfolio questions retrieve public notes, feedback uses the dialogue alone, and a hiring decision receives a brief acknowledgement. Unrelated tasks receive a scope reminder. Language corrections receive a short confirmation without an invented explanation. A failed planning step returns an error instead of handing an unclassified task to the writer.
 
-A normal turn uses two inference calls. The context model can also answer if the response model fails, costing a third call. All calls count against the per-process daily cap of 400. If neither model can answer, the UI shows an error and restores the question. No answer cache or offline reply templates are used.
+Loopback development requests use Ollama by default. Set OLLAMA_MODEL to an installed model tag to change the default llama3:8b. To run the real Workers AI provider from Windows PowerShell, stop the existing dev server, run the commands below in separate terminals, and keep CF_ACCOUNT_ID and CF_API_TOKEN in .env.local. Cloudflare mode disables Ollama fallback so the replay cannot accidentally pass on a local model. The chat header shows the configured local model on open and the serving provider and model after a response. For a scope or language acknowledgement the reported model classified the turn and the server supplied the message.
 
-On localhost in development, the server can fall back to an existing Ollama installation with `llama3:8b`. The local route ranks the same notes using the current question, recent questions and word rarity. Ollama receives the highest-ranked notes and conversation history. The first response may take longer as the model loads. The production route never contacts Ollama.
+### Run Workers AI from localhost
+
+In the server terminal:
+
+    $env:COMPANION_PROVIDER = 'cloudflare'
+    npm run dev -- --port 3177
+
+In the test terminal:
+
+    npm run chat:eval -- http://localhost:3177 cloudflare
+
+Production shows Online and omits model and evidence diagnostics from chat responses. Local development shows the actual provider and model.
+
+## Replay the reported conversation
+
+Run the development server and then run npm run chat:eval. The default endpoint is http://localhost:3000. To select another endpoint or check the cloud route, pass the origin and expected provider, for example npm run chat:eval -- http://localhost:3177 cloudflare. Cloud testing consumes Workers AI quota.
+
+The replay keeps the visitor’s original typos and seeds specific prior assistant mistakes to test recovery. It checks routing, language, topic drift, unsupported compensation and both response formats. Each turn prints the actual model and reply. Review those replies alongside the pass count: pattern checks cannot prove that arbitrary answers are correct.
 
 ## Updating the companion
 
@@ -12,7 +29,7 @@ On localhost in development, the server can fall back to an existing Ollama inst
 - Add public stories to `data/stories.json` as an array of objects with a `text` field. Include what happened, Azwar’s role and why he remembers it. These notes go to the model and may be shared with any visitor. Leave out secrets and other people’s private information.
 - The companion-persona JSON file holds Azwar’s personal accounts and labeled fictional desk-bot lore. Both the inference route and training generator read this file.
 - Style and conversation rules live in `lib/companionConversation.ts`. Changes to facts and stories require no training or embedding generation.
-- Set `CF_ACCOUNT_ID` and `CF_API_TOKEN` on the server. `CF_CHAT_MODEL` selects the writer, defaulting to GPT-OSS 120B. `CF_AI_MODEL` selects the context model, defaulting to Llama 3.3 70B. Using the same model for both skips selection. Setting `CF_LORA_ID` also skips selection and requires a compatible writer.
+- Set `CF_ACCOUNT_ID` and `CF_API_TOKEN` on the server. `CF_CHAT_MODEL` selects the writer, defaulting to GPT-OSS 120B. `CF_AI_MODEL` selects the context model, defaulting to Llama 3.3 70B. A LoRA adapter requires a compatible writer.
 - With Node 24, run `node --test scripts/test-conversation.mjs` for offline tests. Run `node scripts/test-companion.mjs 3177` against a local server on that port for eight live turns. This uses inference quota.
 
 ## Optional training experiments

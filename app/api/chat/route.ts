@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
-import { buildMessages, recentConversation, retrieveLocalEvidence, selectEvidenceMessages, emphasizeEvidence } from "@/lib/companionConversation";
-import { profileIndex, projectSources, publicProfile } from "@/lib/rag";
+import { answeredOutsideScope, buildMessages, recentConversation, retrieveLocalEvidence, planMessages, parsePlan, resolveIntent, scopeReply, replyLanguage, languageAcknowledgement } from "@/lib/companionConversation";
+import { profileAnchorIndex, searchableNotes, projectSources } from "@/lib/rag";
 
 // --- Security & Quota Thresholds ---
 const COOLDOWN_MS = 2_500; // Min 2.5s between messages per IP
@@ -203,6 +203,16 @@ function checkAndConsumeDailyBudget(now: number): boolean {
   return true;
 }
 
+function prefersOllama(request: Request) {
+  return process.env.NODE_ENV === "development" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(new URL(request.url).hostname) &&
+    process.env.COMPANION_PROVIDER !== "cloudflare";
+}
+
+function ollamaModel() {
+  return process.env.OLLAMA_MODEL?.trim() || "llama3:8b";
+}
+
 export async function GET(request: Request) {
   if (request.headers.get("sec-fetch-site") === "cross-site") {
     return Response.json({ error: "Cross-site requests are not allowed." }, { status: 403 });
@@ -224,7 +234,7 @@ export async function GET(request: Request) {
   ipHandshakeHits.set(ip, recent);
 
   return Response.json(
-    { token: createSessionToken(ip, now) },
+    { token: createSessionToken(ip, now), ...(prefersOllama(request) ? { configuredModel: ollamaModel() } : {}) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -323,19 +333,20 @@ export async function POST(request: Request) {
     "Set-Cookie": setCookieHeader,
   };
 
+  const showDiagnostics = process.env.NODE_ENV === "development";
   const wantStream = Boolean((payload as { stream?: unknown }).stream);
   const encoder = new TextEncoder();
 
   function singleTurnSse(
     replyText: string,
     replySources: Array<{ id: string; title: string; section: string }>,
-    replyMode: "cloudflare-lora" | "cloudflare-llm" | "ollama",
+    replyMode: string, modelId: string, intent: string, evidenceIds: string[],
   ) {
     const body = new ReadableStream<Uint8Array>({
       async start(controller) {
         controller.enqueue(
           encoder.encode(
-            `data: ${JSON.stringify({ type: "meta", mode: replyMode, sources: replySources })}\n\n`,
+            `data: ${JSON.stringify({ type: "meta", ...(showDiagnostics ? { mode: replyMode, model: modelId, intent, evidenceIds } : {}), sources: replySources })}\n\n`,
           ),
         );
         // Deliver only a complete, validated model answer.
@@ -413,7 +424,7 @@ export async function POST(request: Request) {
             messages,
             ...(useChatApi
               ? { model: targetModel, reasoning_effort: "low", max_tokens: 1200 }
-              : { max_tokens: selecting ? 80 : 512, temperature: selecting ? 0 : 0.5 }),
+              : { max_tokens: selecting ? 160 : 512, temperature: selecting ? 0 : 0.5 }),
             ...(targetLora ? { lora: targetLora } : {}),
           }),
           signal: AbortSignal.timeout(25_000),
@@ -445,23 +456,36 @@ export async function POST(request: Request) {
 
   // Only local development can use a model already installed on this computer.
   // Never forward credentials, download models or expose the local service in production.
-  async function localAnswer(inputMessages: { role: string; content: string }[]): Promise<string | null> {
-    if (process.env.NODE_ENV !== "development" ||
-        !["localhost", "127.0.0.1"].includes(new URL(request.url).hostname)) return null;
+  const localModel = ollamaModel();
+  let localModelId = localModel;
+  async function localAnswer(inputMessages: { role: string; content: string }[], planning = false): Promise<string | null> {
+    if (process.env.COMPANION_PROVIDER === "cloudflare" || process.env.NODE_ENV !== "development" ||
+        !["localhost", "127.0.0.1", "[::1]"].includes(new URL(request.url).hostname)) return null;
     try {
       const response = await fetch("http://127.0.0.1:11434/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "llama3:8b",
+          model: localModel,
+          ...(planning ? { format: {
+            type: "object",
+            properties: {
+              intent: { enum: ["portfolio", "conversation", "language", "decision", "unrelated"] },
+              language: { enum: ["English", "Malay", "Manglish"] },
+              topic: { type: "string" }, allowLore: { type: "boolean" },
+            },
+            required: ["intent", "language", "topic", "allowLore"],
+            additionalProperties: false,
+          } } : {}),
           messages: inputMessages,
           stream: false,
-          options: { num_ctx: 8192, num_predict: 384, temperature: 0.35 },
+          options: { num_ctx: 8192, num_predict: planning ? 150 : 384, temperature: planning ? 0 : 0.25 },
         }),
         signal: AbortSignal.timeout(180_000),
       });
       if (!response.ok) return null;
       const data = await response.json();
+      if (typeof data.model === "string") localModelId = data.model;
       return data.done && data.done_reason !== "length" ? data.message?.content?.trim() : null;
     } catch {
       return null;
@@ -469,21 +493,61 @@ export async function POST(request: Request) {
   }
 
   const backup = loraId ? llama : legacy || llama;
-  const selection = !loraId && backup !== model && dailyLlmCount + 1 < MAX_DAILY_LLM_CALLS
-    ? await callWorkersAi(backup, selectEvidenceMessages(publicProfile, history, message), undefined, true)
-    : null;
-  const profile = emphasizeEvidence(publicProfile, selection);
-  const messages = buildMessages(profile, history, message, today);
-  const primary = await callWorkersAi(model, messages, loraId);
-  const cloudAnswer = primary ?? (backup !== model ? await callWorkersAi(backup, messages) : null);
-  let answer = cloudAnswer;
-  if (!answer) {
-    const localProfile = retrieveLocalEvidence(publicProfile, profileIndex, history, message);
-    answer = await localAnswer(buildMessages(localProfile, history, message, today));
+  const localOnly = prefersOllama(request);
+  const planner = planMessages(history, message);
+  let plannerId = backup;
+  let cloudPlan = localOnly ? null : parsePlan(await callWorkersAi(backup, planner, undefined, true));
+  if (!localOnly && !cloudPlan && model !== backup) {
+    cloudPlan = parsePlan(await callWorkersAi(model, planner, undefined, true));
+    plannerId = model;
+  }
+  const plan = cloudPlan ?? parsePlan(await localAnswer(planner, true));
+  if (!plan) return unavailable();
+  plan.language = replyLanguage(message, history, plan.language);
+
+  plan.intent = resolveIntent(plan, message, profileAnchorIndex, history);
+
+  let mode = cloudPlan ? "cloudflare-llm" : "ollama";
+  let modelId = cloudPlan ? plannerId : localModelId;
+  let answer: string | null;
+  let evidenceIds: string[] = [];
+  const scopeDrift = plan.intent === "conversation" && answeredOutsideScope(history, profileAnchorIndex);
+  if (plan.intent === "unrelated") {
+    answer = scopeReply(plan.language);
+  } else if (plan.intent === "language") {
+    answer = languageAcknowledgement(plan.language);
+  } else {
+    let notes = "";
+    if (plan.intent === "portfolio") {
+      const catalog = searchableNotes(Boolean(plan.allowLore));
+      // The planner resolves references from history. Rank against this turn so
+      // a previous topic cannot silently outrank the new one.
+      notes = retrieveLocalEvidence(catalog.profile, catalog.index, [], message + " " + plan.topic);
+      evidenceIds = notes.split("\n").flatMap(line => catalog.ids.get(line) ?? []);
+    }
+    const messages = buildMessages(notes, history, message, today, plan,
+      scopeDrift);
+    answer = cloudPlan ? await callWorkersAi(model, messages, loraId) : null;
+    if (answer) {
+      mode = loraId ? "cloudflare-lora" : "cloudflare-llm";
+      modelId = model;
+    } else {
+      if (cloudPlan && backup !== model) {
+        answer = await callWorkersAi(backup, messages);
+        modelId = backup;
+      }
+      if (!answer) {
+        answer = await localAnswer(messages);
+        mode = "ollama";
+        modelId = localModelId;
+      }
+    }
   }
   if (!answer) return unavailable();
-  const mode = !cloudAnswer ? "ollama" : primary && loraId ? "cloudflare-lora" : "cloudflare-llm";
-  const sources = projectSources(answer);
-  if (wantStream) return singleTurnSse(answer, sources, mode);
-  return Response.json({ reply: answer, sources, mode }, { headers: baseHeaders });
+  if (scopeDrift && !/\b(math|quadratic|equation|tutor\w*|scope|off.topic|unrelated)\b/i.test(answer) && plan.language === "English") {
+    answer = "I took the conversation off topic by answering a question outside Azwar’s portfolio.";
+  }
+  const sources = plan.intent === "portfolio" ? projectSources(answer).filter(source => evidenceIds.includes(source.id)) : [];
+  if (wantStream) return singleTurnSse(answer, sources, mode, modelId, plan.intent, evidenceIds);
+  return Response.json({ reply: answer, sources, ...(showDiagnostics ? { mode, model: modelId, intent: plan.intent, evidenceIds } : {}) }, { headers: baseHeaders });
 }

@@ -18,6 +18,7 @@ type ChatTurn = {
   content: string;
   sources?: ChatSource[];
   streaming?: boolean;
+  modelLabel?: string;
 };
 
 type PastelTone = "lavender" | "sky" | "amber";
@@ -88,9 +89,9 @@ function MiniRobotAvatarSvg() {
 }
 
 const MODE_SUBTITLES: Record<ChatMode, string> = {
-  "ollama": "Local · Llama 3 8B",
-  "cloudflare-lora": "Live · Custom LoRA",
-  "cloudflare-llm": "Live · Portfolio AI",
+  "ollama": "Ollama",
+  "cloudflare-lora": "Workers AI · LoRA",
+  "cloudflare-llm": "Workers AI",
 };
 
 // Only attach a folder card when the conversation specifically touches one of the 4 desktop project folders
@@ -217,6 +218,8 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
   const [honeypot, setHoneypot] = useState("");
   const [waitingFirstToken, setWaitingFirstToken] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [configuredModel, setConfiguredModel] = useState("");
+  const [modelId, setModelId] = useState("");
   const [mode, setMode] = useState<ChatMode | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sheetOffset, setSheetOffset] = useState({ x: 0, y: 0 });
@@ -230,7 +233,8 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
         cache: "no-store",
       });
       if (!res.ok) return null;
-      const data = (await res.json()) as { token?: string };
+      const data = (await res.json()) as { token?: string; configuredModel?: string };
+      setConfiguredModel(data.configuredModel ?? "");
       if (typeof data.token === "string" && data.token) {
         tokenRef.current = data.token;
         return data.token;
@@ -386,6 +390,7 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
         let buffer = "";
         let startedBubble = false;
         let finished = false;
+        let modelLabel: string | undefined;
         let pendingSources: ChatSource[] | undefined;
 
         while (true) {
@@ -405,12 +410,15 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
               const evt = JSON.parse(jsonStr) as {
                 type: "meta" | "delta" | "done";
                 mode?: ChatMode;
+                model?: string;
                 sources?: ChatSource[];
                 text?: string;
               };
 
               if (evt.type === "meta") {
                 if (evt.mode) setMode(evt.mode);
+                setModelId(evt.model ?? "");
+                modelLabel = evt.mode && evt.model ? MODE_SUBTITLES[evt.mode] + " · " + evt.model : undefined;
                 pendingSources = evt.sources;
               } else if (evt.type === "delta" && evt.text) {
                 const chunkText = evt.text;
@@ -424,6 +432,7 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
                       role: "assistant",
                       content: chunkText,
                       sources: pendingSources,
+                      modelLabel,
                       streaming: true,
                     },
                   ]);
@@ -454,8 +463,10 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
           reply?: string;
           sources?: ChatSource[];
           mode?: ChatMode;
+          model?: string;
         };
         if (data.mode) setMode(data.mode);
+        setModelId(data.model ?? "");
         setWaitingFirstToken(false);
         emitCompanionMood("happy");
         setTurns((prev) => [
@@ -465,6 +476,7 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
             role: "assistant",
             content: data.reply || "No answer returned.",
             sources: data.sources,
+            modelLabel: data.mode && data.model ? MODE_SUBTITLES[data.mode] + " · " + data.model : undefined,
           },
         ]);
       }
@@ -544,8 +556,8 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
               <i className="os-ios-dot" />
             </span>
             <div className="os-ios-titles">
-              <strong id="azwar-ai-title">Jarvis</strong>
-              <span>{mode ? MODE_SUBTITLES[mode] : "Azwar’s desk companion"}</span>
+              <strong id="azwar-ai-title">Jarvis · Experimental</strong>
+              <span>{process.env.NODE_ENV !== "development" ? "Online" : mode ? [MODE_SUBTITLES[mode], modelId].filter(Boolean).join(" · ") : configuredModel ? "Ollama · " + configuredModel : "Azwar’s desk companion"}</span>
             </div>
           </div>
           <div className="os-ios-actions">
@@ -557,6 +569,8 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
               disabled={busy}
               onClick={(event) => {
                 event.currentTarget.blur();
+                setMode(null);
+                setModelId("");
                 setTurns([INITIAL_TURN]);
                 setStarters(chooseStarters(starterGroups));
                 setInput("");
@@ -592,6 +606,7 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
             return (
               <div key={turn.id} className={`os-ai-bubble os-ai-${turn.role}`}>
                 <FormattedMessage content={turn.content} isUser={turn.role === "user"} />
+                {process.env.NODE_ENV === "development" && turn.modelLabel && <small className="os-ai-model-label">{turn.modelLabel}</small>}
                 {attachment && (
                   <div className="os-ios-card-footer">
                     <div className="os-ios-tags" aria-label="Technologies">

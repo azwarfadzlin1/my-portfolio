@@ -419,3 +419,5 @@
   .os-work-dossier .os-folder-button { min-width: 0; }
 }
 .os-ai-dialog button:focus-visible { outline: 2px solid #0758b2 !important; outline-offset: -2px; }
+
+.os-ai-model-label { display: block; margin-top: 6px; color: #596274; font-size: 11px; overflow-wrap: anywhere; }
