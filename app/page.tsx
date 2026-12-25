@@ -1,3 +1,4 @@
+import persona from "@/data/companion-persona.json";
 import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 import { ArrowDownToLine, ArrowUpRight } from "lucide-react";
@@ -6,7 +7,7 @@ import { DesktopDock, MalaysiaWidgets, ProjectFolders } from "@/components/deskt
 import ResumeFolders from "@/components/desktop/ResumeFolders";
 import ExpertiseMarquee from "@/components/desktop/ExpertiseMarquee";
 import ScrollChoreography from "@/components/desktop/ScrollChoreography";
-import AiAssistant, { AiMenuTrigger } from "@/components/desktop/AiAssistant";
+import AiAssistant, { CompanionContactButton } from "@/components/desktop/AiAssistant";
 import AiCompanion from "@/components/desktop/AiCompanion";
 import VisitorCounter from "@/components/VisitorCounter";
 import "./preview/preview.css";
@@ -26,7 +27,7 @@ const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-pr
 export default function PortfolioPage() {
   return <div className={`os-page ${bricolage.variable}`}>
     <a className="os-skip" href="#main-content">Skip to content</a>
-    <header className="os-status-bar"><a href="#home" className="os-monogram" aria-label="Azwar Fadzlin home">af.</a><span>Azwar Fadzlin</span><span className="os-status-role">Product Development Intern</span><AiMenuTrigger /><a href={resume} download className="os-resume-link">Download resume <ArrowDownToLine size={12} /></a></header>
+    <header className="os-status-bar"><a href="#home" className="os-monogram" aria-label="Azwar Fadzlin home">af.</a><span>Azwar Fadzlin</span><span className="os-status-role">Product Development Intern</span><a href={resume} download className="os-resume-link">Download resume <ArrowDownToLine size={12} /></a></header>
     <main id="main-content">
       <section id="home" className="os-desktop" aria-labelledby="intro-heading">
         <MalaysiaWidgets />
@@ -39,12 +40,13 @@ export default function PortfolioPage() {
       <ResumeFolders />
       <section id="contact" className="os-contact-strip" aria-labelledby="contact-heading">
         <div><h2 id="contact-heading">Let&apos;s build something useful.</h2><p>Bangi, Selangor &middot; Open to conversations and collaboration.</p></div>
-        <div className="os-contact-links"><a href="mailto:azwarfadzlin1@gmail.com">Email Azwar <ArrowUpRight size={15} /></a><a href="https://wa.me/60142913880" target="_blank" rel="noopener noreferrer">WhatsApp &middot; +60 14-2913-880 <ArrowUpRight size={15} /></a><a href="https://linkedin.com/in/azwarfadzlin/" target="_blank" rel="noopener noreferrer">LinkedIn <ArrowUpRight size={15} /></a></div>
+        <div className="os-contact-links"><CompanionContactButton /><a href="mailto:azwarfadzlin1@gmail.com">Email Azwar <ArrowUpRight size={15} /></a><a href="https://wa.me/60142913880" target="_blank" rel="noopener noreferrer">WhatsApp &middot; +60 14-2913-880 <ArrowUpRight size={15} /></a><a href="https://linkedin.com/in/azwarfadzlin/" target="_blank" rel="noopener noreferrer">LinkedIn <ArrowUpRight size={15} /></a></div>
       </section>
     </main>
     <footer className="os-footer"><a href="#home" className="os-monogram">af.</a><span>Azwar Fadzlin &copy; 2026</span><VisitorCounter variant="desktop" /></footer>
     <DesktopDock />
-    <AiAssistant />
+    <AiAssistant starterGroups={["professional", "funny", "personal", "mysterious"].map(category =>
+      persona.filter(note => note.category === category).map(note => note.question))} />
     <AiCompanion />
     <ScrollChoreography />
   </div>;

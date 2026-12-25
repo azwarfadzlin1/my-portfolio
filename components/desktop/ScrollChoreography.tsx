@@ -9,7 +9,7 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 export default function ScrollChoreography() {
   useGSAP(() => {
     const media = gsap.matchMedia();
-    media.add("(prefers-reduced-motion: no-preference)", () => {
+    media.add("(min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
       const folders = Array.from(document.querySelectorAll<HTMLElement>(".os-resume-stack > section"));
       const contents = folders.map(folder => folder.querySelector<HTMLElement>(".os-resume-content")!);
       const markers = folders.map(folder => folder.previousElementSibling as HTMLElement);

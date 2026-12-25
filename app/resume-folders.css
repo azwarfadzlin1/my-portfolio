@@ -71,6 +71,7 @@
 .os-contact-strip { max-width: 1168px; margin: auto; padding: 55px clamp(24px, 5vw, 64px); display: flex; flex-wrap: wrap; gap: 26px 60px; justify-content: space-between; align-items: center; }
 .os-contact-strip h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.2; letter-spacing: -.03em; font-weight: 650; text-wrap: balance; }
 .os-contact-strip p { font-size: 13px; color: #414a58; margin-top: 12px; line-height: 1.7; }
+.os-contact-links button { align-self: flex-start; min-height: 44px; color: #0758b2; cursor: pointer; }
 .os-contact-links { display: flex; flex-direction: column; font-size: 13px; }
 .os-project-features { margin: 0 0 24px; }
 .os-project-arch { margin: 0 0 20px; padding: 14px 16px; border-radius: 10px; background: #f6f8fb; border: 1px solid #dfe2e9; text-align: left; }
@@ -115,15 +116,10 @@
 }
 
 /* Azwar AI Assistant — iOS 18 Frosted Sheet & iMessage Conversation UI */
-.os-ai-trigger { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; border: 0.5px solid rgba(0, 122, 255, 0.24); background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #007aff; font-size: 10.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; transition: background-color .18s ease, transform .12s ease; }
-.os-ai-trigger:hover { background: rgba(0, 122, 255, 0.1); }
-.os-ai-trigger:active { transform: scale(0.97); }
-.os-status-bar .os-ai-trigger + .os-resume-link { margin-left: 0; }
 .os-app-ai { border: 0; background: linear-gradient(145deg, #2492ff, #007aff 60%, #5856d6); color: #fff !important; display: grid; place-items: center; border-radius: 12px; width: 100%; height: 100%; box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28); }
 .os-app-ai svg { width: 20px; height: 20px; color: #fff; }
 
 /* Remove thick browser/page focus rings on iOS AI controls */
-.os-ai-trigger:focus, .os-ai-trigger:focus-visible,
 .os-app-ai:focus, .os-app-ai:focus-visible,
 .os-ai-dialog:focus, .os-ai-dialog:focus-visible,
 .os-ai-dialog *:focus, .os-ai-dialog *:focus-visible { outline: none !important; box-shadow: none; }
@@ -394,7 +390,32 @@
 @media (max-width: 899px) {
   .os-ai-dialog { inset: auto 16px 200px auto; }
 }
-@media (max-width: 639px) {
-  .os-ai-dialog { inset: auto 0 0 0; width: 100%; max-width: 100%; height: 84dvh; max-height: 84dvh; border-radius: 26px 26px 0 0; transform: none !important; }
-  .os-ai-feed { max-height: none; }
+.os-ios-quickbar { display: grid; grid-template-columns: 1fr 1fr; }
+.os-ios-quickbar button { min-height: 38px; white-space: normal; text-align: left; border-radius: 12px; }
+
+/* Keep the composer within the visible area while the software keyboard is open. */
+@media (max-width: 899px), (pointer: coarse) {
+  .os-ai-dialog {
+    inset: var(--chat-top, 0px) 0 auto;
+    margin-inline: auto;
+    width: min(100%, 540px);
+    max-width: 100%;
+    height: var(--chat-height, 100dvh);
+    max-height: var(--chat-height, 100dvh);
+    border-radius: 0;
+    transform: none !important;
+    background: #f7f8fb;
+  }
+  .os-ai-dialog::backdrop { background: rgb(26 35 49 / 28%); }
+  .os-ios-header { padding-top: max(10px, env(safe-area-inset-top)); }
+  .os-ios-grabber { display: none; }
+  .os-ai-feed { min-height: 0; max-height: none; overscroll-behavior: contain; }
+  .os-ios-composer-dock { padding-bottom: max(10px, env(safe-area-inset-bottom)); flex: none; }
+  .os-ai-form input { font-size: 16px; }
+  .os-ai-form button, .os-ios-actions button { width: 44px; height: 44px; }
+  .os-ios-quickbar button { min-height: 44px; }
+  .os-ios-composer-dock:has(.os-ai-form input:focus) .os-ios-quickbar { display: none; }
+  .os-work-dossier .os-folders-section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .os-work-dossier .os-folder-button { min-width: 0; }
 }
+.os-ai-dialog button:focus-visible { outline: 2px solid #0758b2 !important; outline-offset: -2px; }

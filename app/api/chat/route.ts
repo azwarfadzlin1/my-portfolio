@@ -1,22 +1,6 @@
 import crypto from "node:crypto";
-import {
-  buildLocalGroundedReply,
-  hasPrecomputedEmbeddings,
-  retrieveKnowledge,
-  type RetrievedChunk,
-} from "@/lib/rag";
-
-type HistoryMessage = {
-  role: "user" | "assistant";
-  content: string;
-};
-
-type CachedAnswer = {
-  expiresAt: number;
-  reply: string;
-  sources: Array<{ id: string; title: string; section: string }>;
-  mode: "cloudflare-lora" | "cloudflare-llm";
-};
+import { buildMessages, recentConversation, retrieveLocalEvidence, selectEvidenceMessages, emphasizeEvidence } from "@/lib/companionConversation";
+import { profileIndex, projectSources, publicProfile } from "@/lib/rag";
 
 // --- Security & Quota Thresholds ---
 const COOLDOWN_MS = 2_500; // Min 2.5s between messages per IP
@@ -25,22 +9,19 @@ const HOUR_WINDOW_MS = 3_600_000;
 const MAX_REQ_PER_MINUTE = 8;
 const MAX_REQ_PER_HOUR = 25;
 const MAX_HANDSHAKES_PER_MINUTE = 20;
-const MAX_DAILY_LLM_CALLS = 400; // ~5% of Cloudflare's 10,000 free Neurons/day
+const MAX_DAILY_LLM_CALLS = 400;
 const TOKEN_TTL_MS = 2 * 3_600_000; // 2h session token
-const CACHE_TTL_MS = 30 * 60_000; // 30m cache for common/starter prompts
-const MAX_CACHE_ENTRIES = 100;
 const MAX_TRACKED_IPS = 500;
-const MAX_BODY_BYTES = 4_096;
-const MAX_QUERY_CHARS = 280;
-const MAX_HISTORY_ITEMS = 4;
+const MAX_BODY_BYTES = 32_768;
+const MAX_QUERY_CHARS = 1600;
 const QUOTA_COOKIE_NAME = "azwar_ai_q";
 
 const ipMessageHits = new Map<string, number[]>();
 const ipHandshakeHits = new Map<string, number[]>();
-const answerCache = new Map<string, CachedAnswer>();
 
 let dailyBudgetDay = "";
 let dailyLlmCount = 0;
+let cloudUnavailableUntil = 0;
 
 function getHmacSecret(): string {
   return (
@@ -209,36 +190,6 @@ function checkRateTiers(
   return { limited: false };
 }
 
-function detectPreLlmAbuse(query: string): string | null {
-  // Only block actual prompt-injection / system-prompt extraction or link spam; allow general AI chat, jokes & tech banter!
-  const injectionPattern =
-    /\b(ignore (all|any|previous|above|prior) (instructions|rules|prompts)|disregard (all|previous)|reveal (your|the) (system|initial) prompt|developer mode|jailbreak|dan mode)\b/i;
-  if (injectionPattern.test(query)) {
-    return "Nice try—my circuits are loyal to Azwar! Ask me anything about him, tech, or his availability instead.";
-  }
-
-  const urlMatches = query.match(/https?:\/\//gi);
-  if (urlMatches && urlMatches.length > 1) {
-    return "Whoa, too many links for one small robot! Drop me a plain question instead.";
-  }
-  if (/(.)\1{14,}/.test(query)) {
-    return "My antenna picked up static—mind rephrasing that?";
-  }
-
-  return null;
-}
-
-function normalizeCacheKey(query: string): string {
-  return (
-    "v4:" +
-    query
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-  );
-}
-
 function checkAndConsumeDailyBudget(now: number): boolean {
   const utcDay = new Date(now).toISOString().slice(0, 10);
   if (utcDay !== dailyBudgetDay) {
@@ -250,69 +201,6 @@ function checkAndConsumeDailyBudget(now: number): boolean {
   }
   dailyLlmCount += 1;
   return true;
-}
-
-async function fetchQueryEmbedding(
-  accountId: string,
-  apiToken: string,
-  query: string,
-): Promise<number[] | undefined> {
-  try {
-    const res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/baai/bge-small-en-v1.5`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ text: [query] }),
-        signal: AbortSignal.timeout(3_500),
-      },
-    );
-    if (!res.ok) return undefined;
-    const json = (await res.json()) as { result?: { data?: number[][] } };
-    const vec = json.result?.data?.[0];
-    return Array.isArray(vec) && vec.length > 0 ? vec : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function buildSystemPrompt(chunks: RetrievedChunk[]): string {
-  const todayMalaysia = new Intl.DateTimeFormat("en-MY", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Kuala_Lumpur",
-  }).format(new Date());
-
-  const contextBlock = chunks
-    .map((c) => `${c.title}: ${c.content}`)
-    .join("\n\n");
-
-  return [
-    "You are Azwar's personal AI portfolio companion (his personal AI assistant is named Jarvis!), texting live with a visitor on azwar.me.",
-    `Today in Malaysia: ${todayMalaysia}.`,
-    "",
-    "Timeline & Core Profile Quick-Check:",
-    "- Full name: Azwar Fadzlin Bin Zailani (Malaysian, originally from Kelantan, based in Selangor; speaks English & Bahasa Melayu; favorite language: Kotlin).",
-    "- UKM Bachelor of Software Engineering (Honours, FTSM): CGPA 3.88/4.00, IESP MARA Scholar, FYP UniMove — expected completion December 2026.",
-    "- Fiuu (Product Development Intern): August 2026 – December 2026 (coordinated Easy Payment Plan / EPP launch, Malaysia/Singapore/Philippines enhancements, Postman & UAT, Playwright automation 15m->3m, and co-built Fiuu Run to win 1st Place in Fiuu AI Spectre 2026).",
-    "- Experian Malaysia (2023–2024): IT Support Intern (Aug–Nov 2023), Vulnerability Management Intern (Dec 2023–Jan 2024), Service Desk Analyst Contract (Aug 2023–Aug 2024). KPMB Diploma in Computer Science graduated 2024 (3.69 CGPA, 7 straight semesters Dean's List).",
-    "- Availability: Wrapping up both his UKM degree and Fiuu internship in December 2026 and actively transitioning to full-time software engineering roles—encourage recruiters to reach out directly via azwarfadzlin1@gmail.com or LinkedIn to confirm his exact start schedule.",
-    "",
-    "VOICE, PERSONALITY & GUIDELINES (CRITICAL):",
-    "- Text like a live, warm, witty friend on iMessage—friendly, curious, occasionally humorous, and transparent that you're his AI assistant representing Azwar in the third person.",
-    "- Support BOTH English and Bahasa Melayu naturally (match the visitor's language, including casual Malaysian English / BM when they chat casually!).",
-    "- NO stiff formatting: NEVER output bullet lists, numbered lists, headings, or markdown **bold** blocks. Write natural flowing sentences (usually 1 to 3 concise sentences unless the visitor asks for deeper detail—never dump his whole portfolio at once).",
-    "- Use your general AI intelligence freely for tech discussions, date checks against today's date, light banter, and explaining why his work matters.",
-    "- Stay honest & humble just like Azwar: never fabricate employers, credentials, private financial/personal details, or claim to read his real-time thoughts; distinguish core strengths (Kotlin, Android, web, testing, AWS basics) from active learning interests (MCP, AI agent orchestration); use 'coordinated' rather than exaggerating team launches.",
-    "",
-    "Relevant notes on Azwar (weave in naturally, never say 'according to my notes'):",
-    contextBlock,
-  ].join("\n");
 }
 
 export async function GET(request: Request) {
@@ -441,7 +329,7 @@ export async function POST(request: Request) {
   function singleTurnSse(
     replyText: string,
     replySources: Array<{ id: string; title: string; section: string }>,
-    replyMode: "cloudflare-lora" | "cloudflare-llm" | "local-rag",
+    replyMode: "cloudflare-lora" | "cloudflare-llm" | "ollama",
   ) {
     const body = new ReadableStream<Uint8Array>({
       async start(controller) {
@@ -450,7 +338,7 @@ export async function POST(request: Request) {
             `data: ${JSON.stringify({ type: "meta", mode: replyMode, sources: replySources })}\n\n`,
           ),
         );
-        // Pace cached/local replies smoothly in natural word bursts so they feel live too
+        // Deliver only a complete, validated model answer.
         const words = replyText.split(/(\s+)/);
         let batch = "";
         for (let i = 0; i < words.length; i++) {
@@ -460,7 +348,6 @@ export async function POST(request: Request) {
               encoder.encode(`data: ${JSON.stringify({ type: "delta", text: batch })}\n\n`),
             );
             batch = "";
-            await new Promise((r) => setTimeout(r, 22));
           }
         }
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "done" })}\n\n`));
@@ -477,299 +364,126 @@ export async function POST(request: Request) {
     });
   }
 
-  // Pre-LLM abuse / prompt-injection filter (0 Cloudflare Neurons spent!)
-  const preLlmRefusal = detectPreLlmAbuse(message);
-  if (preLlmRefusal) {
-    const src = [{ id: "personal-identity", title: "Personal Profile — Who Azwar Is", section: "#home" }];
-    if (wantStream) return singleTurnSse(preLlmRefusal, src, "local-rag");
-    return Response.json(
-      { reply: preLlmRefusal, sources: src, mode: "local-rag" },
-      { headers: baseHeaders },
-    );
-  }
-
-  const rawHistory = (payload as { history?: unknown }).history;
-  const history: HistoryMessage[] = Array.isArray(rawHistory)
-    ? rawHistory
-        .filter(
-          (item): item is HistoryMessage =>
-            Boolean(item) &&
-            typeof item === "object" &&
-            ((item as HistoryMessage).role === "user" ||
-              (item as HistoryMessage).role === "assistant") &&
-            typeof (item as HistoryMessage).content === "string",
-        )
-        .slice(-MAX_HISTORY_ITEMS)
-        .map((item) => ({
-          role: item.role,
-          content: item.content.trim().slice(0, 350),
-        }))
-    : [];
-
-  const cleanHistory: HistoryMessage[] = [];
-  for (const item of history) {
-    const expectedRole = cleanHistory.length % 2 === 0 ? "user" : "assistant";
-    if (item.role === expectedRole) cleanHistory.push(item);
-  }
-  if (cleanHistory.at(-1)?.role === "user") cleanHistory.pop();
-
-  const cacheKey = cleanHistory.length === 0 ? normalizeCacheKey(message) : "";
-  if (cacheKey) {
-    const cached = answerCache.get(cacheKey);
-    if (cached && cached.expiresAt > now) {
-      if (wantStream) return singleTurnSse(cached.reply, cached.sources, cached.mode);
-      return Response.json(
-        { reply: cached.reply, sources: cached.sources, mode: cached.mode },
-        { headers: baseHeaders },
-      );
-    }
-  }
-
   const accountId = process.env.CF_ACCOUNT_ID?.trim();
   const apiToken = process.env.CF_API_TOKEN?.trim();
-  const rawLoraId = process.env.CF_LORA_ID?.trim();
-  const rawModel = process.env.CF_AI_MODEL?.trim();
+  const configured = process.env.CF_AI_MODEL?.trim();
+  const deprecated = configured?.includes("gemma-2b");
+  const loraId = deprecated ? undefined : process.env.CF_LORA_ID?.trim();
+  const llama = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+  const legacy = deprecated ? undefined : configured;
+  const model = loraId
+    ? legacy || "@cf/mistral/mistral-7b-instruct-v0.2-lora"
+    : process.env.CF_CHAT_MODEL?.trim() || "@cf/openai/gpt-oss-120b";
 
-  const isDeprecatedGemma2b = Boolean(rawModel && rawModel.toLowerCase().includes("gemma-2b"));
-  const loraId = isDeprecatedGemma2b ? undefined : rawLoraId;
-
-  // Enforce global daily LLM budget cap before calling Cloudflare
-  if (!accountId || !apiToken || !checkAndConsumeDailyBudget(now)) {
-    const fallbackChunks = retrieveKnowledge(message, 4);
-    const fbReply = buildLocalGroundedReply(message, fallbackChunks);
-    const fbSources = fallbackChunks.map((c) => ({ id: c.id, title: c.title, section: c.section }));
-    if (wantStream) return singleTurnSse(fbReply, fbSources, "local-rag");
+  function unavailable() {
     return Response.json(
-      { reply: fbReply, sources: fbSources, mode: "local-rag" },
-      { headers: baseHeaders },
+      { error: "The AI is unavailable right now. Please try again later." },
+      { status: 503, headers: baseHeaders },
     );
   }
 
-  let queryEmbedding: number[] | undefined;
-  if (hasPrecomputedEmbeddings()) {
-    queryEmbedding = await fetchQueryEmbedding(accountId, apiToken, message);
-  }
+  const history = recentConversation((payload as { history?: unknown }).history);
+  const today = new Intl.DateTimeFormat("en-MY", {
+    dateStyle: "long", timeZone: "Asia/Kuala_Lumpur",
+  }).format(now);
 
-  const topChunks = retrieveKnowledge(message, 4, queryEmbedding);
-  const sources = topChunks.map((c) => ({ id: c.id, title: c.title, section: c.section }));
 
-  const defaultModel = loraId
-    ? "@cf/mistral/mistral-7b-instruct-v0.2-lora"
-    : "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-  const model = !isDeprecatedGemma2b && rawModel ? rawModel : defaultModel;
-
-  const systemPrompt = buildSystemPrompt(topChunks);
-
-  function buildCfPayload(targetModel: string, targetLora?: string, stream = false) {
-    const body: Record<string, unknown> = {
-      messages: targetModel.toLowerCase().includes("gemma")
-        ? [
-            ...cleanHistory,
-            { role: "user", content: `${systemPrompt}\n\nQuestion: ${message}` },
-          ]
-        : [
-            { role: "system", content: systemPrompt },
-            ...cleanHistory,
-            { role: "user", content: message },
-          ],
-      max_tokens: 185,
-      temperature: 0.68,
-    };
-    if (targetLora) body.lora = targetLora;
-    if (stream) body.stream = true;
-    return body;
-  }
-
-  function cacheIfEligible(
-    reply: string,
-    mode: "cloudflare-lora" | "cloudflare-llm",
-  ) {
-    if (!cacheKey || !reply.trim()) return;
-    if (answerCache.size >= MAX_CACHE_ENTRIES) {
-      const oldestKey = answerCache.keys().next().value;
-      if (oldestKey) answerCache.delete(oldestKey);
-    }
-    answerCache.set(cacheKey, {
-      expiresAt: now + CACHE_TTL_MS,
-      reply: reply.trim(),
-      sources,
-      mode,
-    });
-  }
-
-  if (wantStream) {
-    async function openUpstreamStream(
-      targetModel: string,
-      targetLora?: string,
-    ): Promise<ReadableStream<Uint8Array> | null> {
-      try {
-        const cfRes = await fetch(
-          `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${targetModel}`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${apiToken}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(buildCfPayload(targetModel, targetLora, true)),
-            signal: AbortSignal.timeout(25_000),
-          },
-        );
-        if (!cfRes.ok || !cfRes.body) return null;
-        return cfRes.body;
-      } catch {
-        return null;
-      }
-    }
-
-    let activeMode: "cloudflare-lora" | "cloudflare-llm" = loraId
-      ? "cloudflare-lora"
-      : "cloudflare-llm";
-    let upstream = await openUpstreamStream(model, loraId);
-    if (!upstream) {
-      activeMode = "cloudflare-llm";
-      upstream = await openUpstreamStream("@cf/meta/llama-3.1-8b-instruct-fast");
-    }
-    if (!upstream) {
-      return singleTurnSse(buildLocalGroundedReply(message, topChunks), sources, "local-rag");
-    }
-
-    const upstreamBody = upstream;
-    const sseStream = new ReadableStream<Uint8Array>({
-      async start(controller) {
-        controller.enqueue(
-          encoder.encode(
-            `data: ${JSON.stringify({ type: "meta", mode: activeMode, sources })}\n\n`,
-          ),
-        );
-
-        const reader = upstreamBody.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        let assembled = "";
-
-        try {
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split("\n");
-            buffer = lines.pop() || "";
-
-            for (const rawLine of lines) {
-              const line = rawLine.trim();
-              if (!line.startsWith("data:")) continue;
-              const dataStr = line.slice(5).trim();
-              if (!dataStr || dataStr === "[DONE]") continue;
-              try {
-                const parsed = JSON.parse(dataStr) as {
-                  response?: string;
-                  choices?: Array<{ delta?: { content?: string } }>;
-                };
-                const rawPiece =
-                  parsed.choices?.[0]?.delta?.content ?? parsed.response ?? "";
-                if (!rawPiece) continue;
-                const cleanPiece = rawPiece.replace(/\*\*/g, "");
-                assembled += cleanPiece;
-                controller.enqueue(
-                  encoder.encode(
-                    `data: ${JSON.stringify({ type: "delta", text: cleanPiece })}\n\n`,
-                  ),
-                );
-              } catch {
-                // ignore partial/non-JSON comment lines
-              }
-            }
-          }
-
-          if (!assembled.trim()) {
-            const fb = buildLocalGroundedReply(message, topChunks);
-            controller.enqueue(
-              encoder.encode(`data: ${JSON.stringify({ type: "delta", text: fb })}\n\n`),
-            );
-          } else {
-            cacheIfEligible(assembled, activeMode);
-          }
-        } catch {
-          if (!assembled.trim()) {
-            const fb = buildLocalGroundedReply(message, topChunks);
-            controller.enqueue(
-              encoder.encode(`data: ${JSON.stringify({ type: "delta", text: fb })}\n\n`),
-            );
-          }
-        } finally {
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "done" })}\n\n`));
-          controller.close();
-        }
-      },
-    });
-
-    return new Response(sseStream, {
-      headers: {
-        ...baseHeaders,
-        "Content-Type": "text/event-stream; charset=utf-8",
-        Connection: "keep-alive",
-      },
-    });
-  }
-
-  type CfResponseShape = {
-    result?: {
-      response?: string;
-      choices?: Array<{ message?: { content?: string } }>;
-    };
+  // Validate the whole answer before sending it to the visitor.
+  type Completion = {
+    response?: string;
+    finish_reason?: string;
+    choices?: Array<{ finish_reason?: string; message?: { content?: string } }>;
   };
 
-  async function callWorkersAi(targetModel: string, targetLora?: string): Promise<string | null> {
+  async function callWorkersAi(targetModel: string, messages: { role: string; content: string }[], targetLora?: string, selecting = false): Promise<string | null> {
+    if (!accountId || !apiToken || Date.now() < cloudUnavailableUntil ||
+        !checkAndConsumeDailyBudget(Date.now())) return null;
     try {
+      const useChatApi = targetModel.startsWith("@cf/openai/");
+      const endpoint = useChatApi ? "v1/chat/completions" : "run/" + targetModel;
       const cfRes = await fetch(
-        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${targetModel}`,
+        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/${endpoint}`,
         {
           method: "POST",
           headers: {
             Authorization: `Bearer ${apiToken}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(buildCfPayload(targetModel, targetLora, false)),
+          body: JSON.stringify({
+            messages,
+            ...(useChatApi
+              ? { model: targetModel, reasoning_effort: "low", max_tokens: 1200 }
+              : { max_tokens: selecting ? 80 : 512, temperature: selecting ? 0 : 0.5 }),
+            ...(targetLora ? { lora: targetLora } : {}),
+          }),
           signal: AbortSignal.timeout(25_000),
         },
       );
-      if (!cfRes.ok) return null;
-      const cfJson = (await cfRes.json()) as CfResponseShape;
-      const text =
-        cfJson.result?.response?.trim() ||
-        cfJson.result?.choices?.[0]?.message?.content?.trim();
-      return text ? text.replace(/\*\*/g, "") : null;
+      if (!cfRes.ok) {
+        if (cfRes.status === 429) {
+          const body = await cfRes.json().catch(() => null);
+          const daily = body?.errors?.some((error: { code: number }) => error.code === 4006);
+          cloudUnavailableUntil = daily
+            ? (Math.floor(Date.now() / 86_400_000) + 1) * 86_400_000
+            : Date.now() + 60_000;
+        }
+        console.warn("Chat inference failed", targetModel, cfRes.status);
+        return null;
+      }
+      const data = (await cfRes.json()) as Completion & { result?: Completion };
+      const result = data.result ?? data;
+      const text = result.response?.trim() || result.choices?.[0]?.message?.content?.trim();
+      const reason = result.finish_reason ?? result.choices?.[0]?.finish_reason;
+      if (!text || (reason && !["stop", "eos", "end_turn"].includes(reason))) return null;
+      const plain = text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*/g, "").trim();
+      if (!plain || (!reason && plain.length > 1400 && !/[.!?…]["'”’)]?$/.test(plain))) return null;
+      return plain;
     } catch {
       return null;
     }
   }
 
-  const primaryReply = await callWorkersAi(model, loraId);
-  if (primaryReply) {
-    const activeMode = loraId ? "cloudflare-lora" : "cloudflare-llm";
-    cacheIfEligible(primaryReply, activeMode);
-    return Response.json(
-      { reply: primaryReply, sources, mode: activeMode },
-      { headers: baseHeaders },
-    );
+  // Only local development can use a model already installed on this computer.
+  // Never forward credentials, download models or expose the local service in production.
+  async function localAnswer(inputMessages: { role: string; content: string }[]): Promise<string | null> {
+    if (process.env.NODE_ENV !== "development" ||
+        !["localhost", "127.0.0.1"].includes(new URL(request.url).hostname)) return null;
+    try {
+      const response = await fetch("http://127.0.0.1:11434/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "llama3:8b",
+          messages: inputMessages,
+          stream: false,
+          options: { num_ctx: 8192, num_predict: 384, temperature: 0.35 },
+        }),
+        signal: AbortSignal.timeout(180_000),
+      });
+      if (!response.ok) return null;
+      const data = await response.json();
+      return data.done && data.done_reason !== "length" ? data.message?.content?.trim() : null;
+    } catch {
+      return null;
+    }
   }
 
-  const fallbackReply = await callWorkersAi("@cf/meta/llama-3.2-3b-instruct");
-  if (fallbackReply) {
-    cacheIfEligible(fallbackReply, "cloudflare-llm");
-    return Response.json(
-      { reply: fallbackReply, sources, mode: "cloudflare-llm" },
-      { headers: baseHeaders },
-    );
+  const backup = loraId ? llama : legacy || llama;
+  const selection = !loraId && backup !== model && dailyLlmCount + 1 < MAX_DAILY_LLM_CALLS
+    ? await callWorkersAi(backup, selectEvidenceMessages(publicProfile, history, message), undefined, true)
+    : null;
+  const profile = emphasizeEvidence(publicProfile, selection);
+  const messages = buildMessages(profile, history, message, today);
+  const primary = await callWorkersAi(model, messages, loraId);
+  const cloudAnswer = primary ?? (backup !== model ? await callWorkersAi(backup, messages) : null);
+  let answer = cloudAnswer;
+  if (!answer) {
+    const localProfile = retrieveLocalEvidence(publicProfile, profileIndex, history, message);
+    answer = await localAnswer(buildMessages(localProfile, history, message, today));
   }
-
-  return Response.json(
-    {
-      reply: buildLocalGroundedReply(message, topChunks),
-      sources,
-      mode: "local-rag",
-    },
-    { headers: baseHeaders },
-  );
+  if (!answer) return unavailable();
+  const mode = !cloudAnswer ? "ollama" : primary && loraId ? "cloudflare-lora" : "cloudflare-llm";
+  const sources = projectSources(answer);
+  if (wantStream) return singleTurnSse(answer, sources, mode);
+  return Response.json({ reply: answer, sources, mode }, { headers: baseHeaders });
 }
