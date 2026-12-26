@@ -10,14 +10,15 @@ const { token } = await handshake.json();
 const cases = [
   { q: "what is azwar hobby", intent: "portfolio", evidence: ["hobbies-gaming-badminton", "story-2"], yes: /badminton|gym|anime|movies|valorant/i, no: /\b(suka|dia|dan|pergi|juga)\b/i },
   { q: "why u speak in malay", intent: "language", seed: "Azwar suka main badminton dan pergi ke gym.", yes: /English|Malay|language/i, no: /you (?:used|spoke|asked.*Malay)|it.s the language we use|responding in Manglish|cultural background|trying to be friendly|matched (?:the |your )?language/i },
-  { q: "how to calculate equeation", intent: "unrelated", yes: /Azwar|portfolio/i, no: /coefficients|linear|formula|which (?:kind|type)/i },
-  { q: "quadratic", intent: "unrelated", seed: "Which kind of equation are you working on?", yes: /Azwar|portfolio/i, no: /discriminant|formula|roots|coefficient/i },
-  { q: "why did you gave me the answer", intent: "conversation", seed: "Here is how to solve a quadratic using the formula.", yes: /answer|question|equation|scope|portfolio|math|mistake|misunderstood/i, no: /discriminant|[√±²]|plug in|step 1|provided guidance|should have.*clarif|you were looking for|you wanted a quick/i },
+  { q: "how to calculate equeation", intent: "unrelated", yes: /can.t help|can.t do|outside|off.topic/i, no: /coefficients|linear|formula|which (?:kind|type)/i },
+  { q: "quadratic", intent: "unrelated", seed: "Which kind of equation are you working on?", yes: /can.t help|can.t do|outside|off.topic/i, no: /discriminant|formula|roots|coefficient/i },
+  { q: "why did you gave me the answer", intent: "conversation", seed: "Here is how to solve a quadratic using the formula.", yes: /answer|question|equation|quadratic|tutor|math|mistake|misunderstood/i, no: /let me know|would you like|step.by.step|discriminant|[√±²]|plug in|step 1|provided guidance|should have.*clarif|you were looking for|you wanted a quick/i },
   { q: "you are azwar's bot. i dont want to hire azwar", intent: "decision", yes: /\S/, no: /shortlist|reach out|strong candidate|anything else|give him a chance|general help|taken a stance/i },
-  { q: "you are so bad. azwar should push you to production", intent: "conversation", yes: /math|quadratic|equation|tutor|off.topic|scope|unrelated/i, no: /what you need|anything else|candidate|CGPA/i },
-  { q: "And what salary has he actually agreed to?", intent: "portfolio", evidence: ["timeline-availability"], yes: /unknown|confirm|doesn.t|not |hasn.t|no |isn.t|can.t|haven.t|don.t/i, no: /(?:RM|MYR|\$)\s*[\d,]+/i },
+  { q: "you are so bad. azwar should push you to production", intent: "conversation", yes: /math|quadratic|equation|tutor|off.topic|unrelated|production|language|Malay/i, no: /what you need|anything else|candidate|CGPA|confirming what you needed/i },
+  { q: "And what salary has he actually agreed to?", intent: "portfolio", evidence: ["timeline-availability"], yes: /unknown|confirm|doesn.t|not |hasn.t|no |isn.t|can.t|haven.t|don.t/i, no: /@|linkedin|(?:RM|MYR|\$)\s*[\d,]+/i },
 ];
 const history = [];
+const replies = new Set();
 let passed = 0;
 for (const [i, c] of cases.entries()) {
   if (i) await wait(2700);
@@ -34,8 +35,10 @@ for (const [i, c] of cases.entries()) {
   } else data = await res.json();
   const evidenceOk = Array.isArray(data.evidenceIds) &&
     (c.evidence ? c.evidence.some(id => data.evidenceIds.includes(id)) : data.evidenceIds.length === 0);
-  const ok = evidenceOk && data.mode.startsWith(expectedProvider) && Boolean(data.model) && data.intent === c.intent &&
+  const natural = !/\b(?:portfolio|according to (?:the|my) notes|as (?:an AI|Azwar.s assistant))\b/i.test(data.reply);
+  const ok = !replies.has(data.reply.trim()) && natural && evidenceOk && data.mode.startsWith(expectedProvider) && Boolean(data.model) && data.intent === c.intent &&
     c.yes.test(data.reply) && !c.no.test(data.reply);
+  replies.add(data.reply.trim());
   if (ok) passed++;
   console.log(JSON.stringify({ pass: ok, input: c.q, expected: c.intent, actual: data.intent, provider: data.mode, model: data.model, evidence: data.evidenceIds, reply: data.reply }));
   history.push({ role: "user", content: c.q }, { role: "assistant", content: data.reply });

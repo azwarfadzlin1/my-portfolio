@@ -421,3 +421,8 @@
 .os-ai-dialog button:focus-visible { outline: 2px solid #0758b2 !important; outline-offset: -2px; }
 
 .os-ai-model-label { display: block; margin-top: 6px; color: #596274; font-size: 11px; overflow-wrap: anywhere; }
+
+/* Pin a tall folder only after its final lines have scrolled into view. */
+@media ((max-width:899px) or (pointer:coarse)) and (prefers-reduced-motion:no-preference) {
+  .os-resume-folder { position:sticky; top:min(82px, calc(100svh - 84px - var(--mobile-folder-height, 100svh))); }
+}

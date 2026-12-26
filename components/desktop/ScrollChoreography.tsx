@@ -106,6 +106,20 @@ export default function ScrollChoreography() {
         });
       };
     });
+    media.add("((max-width: 899px) or (pointer: coarse)) and (prefers-reduced-motion: no-preference)", () => {
+      const folders = document.querySelectorAll<HTMLElement>(".os-resume-folder");
+      const observer = new ResizeObserver(entries => {
+        for (const entry of entries) {
+          const folder = entry.target as HTMLElement;
+          folder.style.setProperty("--mobile-folder-height", folder.offsetHeight + "px");
+        }
+      });
+      folders.forEach(folder => observer.observe(folder));
+      return () => {
+        observer.disconnect();
+        folders.forEach(folder => folder.style.removeProperty("--mobile-folder-height"));
+      };
+    });
     return () => media.revert();
   });
   return null;

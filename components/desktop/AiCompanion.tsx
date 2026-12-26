@@ -1,34 +1,21 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
-import { Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 import { openAzwarAi } from "./AiAssistant";
 import type { CompanionMood } from "./RobotCanvas";
 
-const RobotCanvas = dynamic(() => import("./RobotCanvas"), { ssr: false });
+
 
 const HIDE_KEY = "azwar-companion-hidden";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-class CanvasBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
-}
-
 export default function AiCompanion() {
   const reduced = Boolean(useReducedMotion());
   const wrapRef = useRef<HTMLDivElement>(null);
-  const moodRef = useRef<CompanionMood>("idle");
-  const pointerRef = useRef({ x: 0, y: 0 });
-  const motionRef = useRef<{ vx: number; vy: number; dragging?: boolean; peeking?: boolean }>({ vx: 0, vy: 0, dragging: false, peeking: false });
+  const [mood, setMood] = useState<CompanionMood>("idle");
   const chatOpenRef = useRef(false);
   const draggingRef = useRef(false);
   const suppressClickRef = useRef(false);
@@ -66,24 +53,24 @@ export default function AiCompanion() {
 
     const flash = (mood: CompanionMood) => {
       window.clearTimeout(flashTimer);
-      moodRef.current = mood;
+      setMood(mood);
       flashTimer = window.setTimeout(() => {
-        if (moodRef.current === mood) moodRef.current = "idle";
+        setMood(current => current === mood ? "idle" : current);
       }, 1500);
     };
 
     function stopRoaming() {
       if (!roaming) return;
       roaming = false;
+      delete wrap.dataset.walking;
       x.stop();
       y.stop();
-      motionRef.current.vx = motionRef.current.vy = 0;
     }
 
     function activity() {
       lastActivity = performance.now();
       stopRoaming();
-      if (moodRef.current === "sleepy") moodRef.current = "idle";
+      if (wrap.dataset.mood === "sleepy") setMood("idle");
     }
 
     function onMove(event: PointerEvent) {
@@ -91,10 +78,8 @@ export default function AiCompanion() {
       if (event.pointerType !== "mouse" || reduced) return;
       cursor = { x: event.clientX, y: event.clientY };
       const rect = wrap.getBoundingClientRect();
-      pointerRef.current = {
-        x: clamp((cursor.x - rect.left - rect.width / 2) / 500, -1, 1),
-        y: clamp((rect.top + rect.height / 2 - cursor.y) / 400, -1, 1),
-      };
+      wrap.style.setProperty("--look", clamp((cursor.x - rect.left - rect.width / 2) / 30, -4, 4) + "px");
+
     }
 
     function stroll() {
@@ -103,7 +88,7 @@ export default function AiCompanion() {
           now < dragCooldownRef.current || chatOpenRef.current || dragSessionRef.current ||
           wrap.matches(":hover, :focus-within") || document.querySelector("dialog[open], input:focus, textarea:focus, [contenteditable=true]:focus")) return;
       if (now - lastActivity > 45000) {
-        moodRef.current = "sleepy";
+        setMood("sleepy");
         return;
       }
 
@@ -113,9 +98,12 @@ export default function AiCompanion() {
         "a, button, .os-widget, .os-dock, .os-project-rail, h1, h2, h3, p, input, textarea"
       )).filter(el => !wrap.contains(el)).map(el => el.getBoundingClientRect())
         .filter(r => r.width && r.height);
-      if (cursor) obstacles.push(new DOMRect(cursor.x - 130, cursor.y - 130, 260, 260));
+      if (cursor) obstacles.push(new DOMRect(cursor.x - 24, cursor.y - 24, 48, 48));
       for (let attempt = 0; attempt < 12; attempt++) {
-        const angle = Math.random() * Math.PI * 2;
+        const towardPointer = cursor && attempt < 4;
+        const angle = towardPointer && cursor
+          ? Math.atan2(cursor.y - rect.top - rect.height / 2, cursor.x - rect.left - rect.width / 2) + (Math.random() - 0.5)
+          : Math.random() * Math.PI * 2;
         const distance = 65 + Math.random() * 90;
         const dx = Math.cos(angle) * distance;
         const dy = Math.sin(angle) * distance;
@@ -123,9 +111,6 @@ export default function AiCompanion() {
         const top = rect.top + dy;
         if (left < 10 || top < 52 || left + rect.width > innerWidth - 10 ||
             top + rect.height > innerHeight - 12) continue;
-        // Stay in the side margins or along the bottom, away from the reading area.
-        if (left + rect.width > innerWidth * 0.23 && left < innerWidth * 0.77 &&
-            top < innerHeight - rect.height - 80) continue;
         // Leave the transparent canvas border out of the collision test.
         const inset = rect.width * 0.14;
         if (obstacles.some(r => r.right - inset > Math.min(rect.left, left) &&
@@ -135,10 +120,8 @@ export default function AiCompanion() {
 
         roaming = true;
         const options = { duration: distance / 75, ease: "easeInOut" as const };
-        animate(x, x.get() + dx, { ...options, onUpdate: () => {
-          motionRef.current.vx = clamp(x.getVelocity() / 220, -1, 1);
-          motionRef.current.vy = clamp(y.getVelocity() / 220, -1, 1);
-        }, onComplete: stopRoaming });
+        wrap.dataset.walking = "true";
+        animate(x, x.get() + dx, { ...options, onComplete: stopRoaming });
         animate(y, y.get() + dy, options);
         break;
       }
@@ -146,7 +129,7 @@ export default function AiCompanion() {
 
     const onMood = (event: Event) => {
       const mood = (event as CustomEvent<{ mood: CompanionMood }>).detail.mood;
-      if (mood === "thinking" || mood === "idle") moodRef.current = mood;
+      if (mood === "thinking" || mood === "idle") setMood(mood);
       else flash(mood);
     };
     const onChatState = (event: Event) => {
@@ -158,7 +141,6 @@ export default function AiCompanion() {
         if (peek) flash("wave");
       }
       chatOpenRef.current = open;
-      motionRef.current.peeking = peek;
       setIsPeeking(peek);
       const rect = wrap.getBoundingClientRect();
       const homeLeft = rect.left - x.get();
@@ -243,9 +225,7 @@ export default function AiCompanion() {
     if (!session.moved && Math.hypot(dx, dy) > 6) {
       session.moved = true;
       draggingRef.current = true;
-      motionRef.current.dragging = true;
-      motionRef.current.peeking = false;
-      moodRef.current = "happy";
+      setMood("happy");
       setIsPeeking(false);
       setIsDragging(true);
     }
@@ -270,13 +250,10 @@ export default function AiCompanion() {
     if (session.moved) {
       suppressClickRef.current = true;
       draggingRef.current = false;
-      motionRef.current.dragging = false;
-      motionRef.current.vx = 0;
-      motionRef.current.vy = 0;
       dragCooldownRef.current = performance.now() + 60000;
-      moodRef.current = "wave";
+      setMood("wave");
       window.setTimeout(() => {
-        if (moodRef.current === "wave") moodRef.current = "idle";
+        setMood(current => current === "wave" ? "idle" : current);
       }, 1400);
       setIsDragging(false);
       event.currentTarget.blur();
@@ -289,6 +266,7 @@ export default function AiCompanion() {
     <motion.div
       ref={wrapRef}
       className="os-companion"
+      data-mood={mood}
       data-dragging={isDragging ? "true" : undefined}
       data-peeking={isPeeking ? "true" : undefined}
       style={{ x, y }}
@@ -313,19 +291,11 @@ export default function AiCompanion() {
           else openAzwarAi(null);
         }}
       >
-        {ready && (
-          <CanvasBoundary
-            fallback={
-              <span className="os-companion-fallback">
-                <Sparkles size={26} aria-hidden="true" />
-              </span>
-            }
-          >
-            <span className="os-companion-scene">
-              <RobotCanvas mood={moodRef} pointer={pointerRef} motion={motionRef} reduced={reduced} />
-            </span>
-          </CanvasBoundary>
-        )}
+        {ready && <span className="desk-kitten" aria-hidden="true">
+          <i className="kitten-tail" /><i className="kitten-ear left" /><i className="kitten-ear right" />
+          <i className="kitten-shell"><i className="kitten-screen"><i className="kitten-eyes" /></i><i className="kitten-led" /></i>
+          <i className="kitten-paw left" /><i className="kitten-paw right" />
+        </span>}
       </button>
       <button
         type="button"

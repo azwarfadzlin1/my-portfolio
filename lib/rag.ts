@@ -8,7 +8,7 @@ const notes = [
   ...knowledge.filter(note => note.id !== "fun-facts-collection").map(note => ({
     id: note.id, lore: false, title: note.title + " | " + note.tags.join(", "), text: note.content,
   })),
-  ...stories.map((story, i) => ({ id: "story-" + i, lore: false, title: story.text, text: story.text })),
+  ...stories.map((story, i) => ({ id: "story-" + i, lore: false, title: [story.topic, story.text].join(" "), text: story.text })),
   ...persona.map((note, i) => ({
     id: "persona-" + i, lore: note.kind === "Portfolio lore",
     title: note.category + " | " + note.kind + " | " + note.question + " " + note.text.slice(0, 160),

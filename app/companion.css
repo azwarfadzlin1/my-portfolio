@@ -32,3 +32,26 @@
   .os-companion { width: 76px; height: 76px; right: 10px; bottom: 96px; }
 }
 .os-companion-scene { position: absolute; inset: -6px -14px; pointer-events: none; }
+
+/* Jarvis is a palm-sized terminal cat. The screen follows the pointer. */
+.desk-kitten { position:absolute; inset:12% 3%; filter:drop-shadow(0 3px 2px #163c422e); animation:kitten-bob 3s ease-in-out infinite; }
+.desk-kitten i { position:absolute; display:block; }
+.kitten-shell { inset:19% 7% 12%; background:#f5cc83; border:3px solid #443849; border-radius:30% 30% 24% 24%; box-shadow:inset 3px 3px #fff1c4,inset -4px -5px #ce945d; }
+.kitten-screen { inset:15% 10% 24%; border:2px solid #443849; border-radius:32%; background:#213d44; box-shadow:inset 2px 3px #172e36; }
+.kitten-eyes { inset:22% 20%; transform:translateX(var(--look,0px)); transition:transform .12s; }
+.kitten-eyes::before,.kitten-eyes::after { content:""; position:absolute; width:22%; top:10%; height:75%; border-radius:40%; background:#9ef5dc; box-shadow:0 0 3px #80e5bf; }
+.kitten-eyes::after { right:0; }
+.kitten-ear { top:1%; width:34%; height:39%; background:#443849; clip-path:polygon(4% 0,100% 80%,0 100%); }
+.kitten-ear::after { content:""; position:absolute; inset:5px; background:#ed9a82; clip-path:inherit; }
+.kitten-ear.left { left:11%; } .kitten-ear.right { right:11%; transform:scaleX(-1); }
+.kitten-led { width:16%; height:5%; bottom:10%; right:18%; border-radius:3px; background:#95603e; }
+.kitten-tail { right:-8%; bottom:20%; width:32%; height:36%; border:5px solid #845e4d; border-top:0; border-left:0; border-radius:0 45% 80% 0; transform-origin:bottom left; }
+.kitten-paw { bottom:6%; width:22%; height:12%; background:#ebba75; border:2px solid #443849; border-radius:45%; }
+.kitten-paw.left { left:16%; } .kitten-paw.right { right:16%; }
+.os-companion:hover .kitten-tail,.os-companion[data-mood="wave"] .kitten-tail { animation:kitten-wag .25s ease-in-out infinite alternate; }
+.os-companion[data-walking] .desk-kitten { animation:kitten-bob .27s ease-in-out infinite; }
+.os-companion[data-mood="sleepy"] .kitten-eyes,.os-companion[data-mood="happy"] .kitten-eyes { height:20%; top:48%; }
+.os-companion[data-mood="thinking"] .kitten-led { background:#67eac2; animation:kitten-bob .6s ease-in-out infinite; }
+@keyframes kitten-bob { 50% { transform:translateY(-3px) rotate(-2deg); } }
+@keyframes kitten-wag { to { transform:rotate(-22deg); } }
+@media (prefers-reduced-motion:reduce) { .os-companion .desk-kitten,.os-companion .desk-kitten * { animation:none!important; transition:none; } }

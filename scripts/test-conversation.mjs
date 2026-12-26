@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { answeredOutsideScope, buildMessages, parsePlan, replyLanguage, resolveIntent, recentConversation, retrieveLocalEvidence } from "../lib/companionConversation.ts";
+import { scopeReply, buildMessages, parsePlan, replyLanguage, resolveIntent, recentConversation, retrieveLocalEvidence } from "../lib/companionConversation.ts";
 
 const pair = (user, assistant) => [{ role: "user", content: user }, { role: "assistant", content: assistant }];
 
@@ -79,14 +79,16 @@ test("contradictory plans cannot turn an unrelated task into a portfolio fact", 
   assert.equal(resolveIntent({ ...wrong, intent: "decision" }, "you got that wrong", index, []), "conversation");
 });
 
-test("feedback can identify an earlier tutoring detour after the subject changes", () => {
+test("criticism keeps the actual incident in the dialogue without forcing a generic correction", () => {
   const history = [
-    ...pair("what is azwar hobby", "He plays badminton."),
     ...pair("quadratic", "Here is how to solve a quadratic using the formula."),
     ...pair("I don't want to hire Azwar", "Understood."),
   ];
-  const index = "Azwar hobbies badminton";
-  assert.equal(answeredOutsideScope(history, index), true);
-  history[3].content = "That is outside the scope of Azwar's portfolio.";
-  assert.equal(answeredOutsideScope(history, index), false);
+  const plan = { intent: "conversation", language: "English", topic: "" };
+  const [system, ...turns] = buildMessages("Unrelated biography", history, "You missed my point", "today", plan);
+  const context = JSON.parse(turns.at(-1).content);
+  assert.deepEqual(context.exchange, history.slice(0, 2));
+  assert.equal(context.feedback, "You missed my point");
+  assert.doesNotMatch(system.content, /Unrelated biography|portfolio|quadratic/i);
+  assert.notEqual(scopeReply("English", []), scopeReply("English", pair("task", scopeReply("English", []))));
 });

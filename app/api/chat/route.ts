@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { answeredOutsideScope, buildMessages, recentConversation, retrieveLocalEvidence, planMessages, parsePlan, resolveIntent, scopeReply, replyLanguage, languageAcknowledgement } from "@/lib/companionConversation";
+import { buildMessages, recentConversation, retrieveLocalEvidence, planMessages, parsePlan, resolveIntent, scopeReply, replyLanguage, languageAcknowledgement } from "@/lib/companionConversation";
 import { profileAnchorIndex, searchableNotes, projectSources } from "@/lib/rag";
 
 // --- Security & Quota Thresholds ---
@@ -511,22 +511,19 @@ export async function POST(request: Request) {
   let modelId = cloudPlan ? plannerId : localModelId;
   let answer: string | null;
   let evidenceIds: string[] = [];
-  const scopeDrift = plan.intent === "conversation" && answeredOutsideScope(history, profileAnchorIndex);
   if (plan.intent === "unrelated") {
-    answer = scopeReply(plan.language);
+    answer = scopeReply(plan.language, history);
   } else if (plan.intent === "language") {
     answer = languageAcknowledgement(plan.language);
   } else {
     let notes = "";
     if (plan.intent === "portfolio") {
       const catalog = searchableNotes(Boolean(plan.allowLore));
-      // The planner resolves references from history. Rank against this turn so
-      // a previous topic cannot silently outrank the new one.
-      notes = retrieveLocalEvidence(catalog.profile, catalog.index, [], message + " " + plan.topic);
+      // The planner resolves references from history. Use history to rank follow-ups.
+      notes = retrieveLocalEvidence(catalog.profile, catalog.index, history, message + " " + plan.topic);
       evidenceIds = notes.split("\n").flatMap(line => catalog.ids.get(line) ?? []);
     }
-    const messages = buildMessages(notes, history, message, today, plan,
-      scopeDrift);
+    const messages = buildMessages(notes, history, message, today, plan);
     answer = cloudPlan ? await callWorkersAi(model, messages, loraId) : null;
     if (answer) {
       mode = loraId ? "cloudflare-lora" : "cloudflare-llm";
@@ -544,9 +541,6 @@ export async function POST(request: Request) {
     }
   }
   if (!answer) return unavailable();
-  if (scopeDrift && !/\b(math|quadratic|equation|tutor\w*|scope|off.topic|unrelated)\b/i.test(answer) && plan.language === "English") {
-    answer = "I took the conversation off topic by answering a question outside Azwar’s portfolio.";
-  }
   const sources = plan.intent === "portfolio" ? projectSources(answer).filter(source => evidenceIds.includes(source.id)) : [];
   if (wantStream) return singleTurnSse(answer, sources, mode, modelId, plan.intent, evidenceIds);
   return Response.json({ reply: answer, sources, ...(showDiagnostics ? { mode, model: modelId, intent: plan.intent, evidenceIds } : {}) }, { headers: baseHeaders });
