@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { scopeReply, buildMessages, parsePlan, replyLanguage, resolveIntent, recentConversation, retrieveLocalEvidence } from "../lib/companionConversation.ts";
+import { missingAnswer, scopeReply, buildMessages, parsePlan, replyLanguage, resolveIntent, recentConversation, retrieveLocalEvidence } from "../lib/companionConversation.ts";
 
 const pair = (user, assistant) => [{ role: "user", content: user }, { role: "assistant", content: assistant }];
 
@@ -91,4 +91,17 @@ test("criticism keeps the actual incident in the dialogue without forcing a gene
   assert.equal(context.feedback, "You missed my point");
   assert.doesNotMatch(system.content, /Unrelated biography|portfolio|quadratic/i);
   assert.notEqual(scopeReply("English", []), scopeReply("English", pair("task", scopeReply("English", []))));
+});
+
+test("a decision guess must not silence a question or follow-up", () => {
+  const plan = { intent: "decision", language: "English", topic: "" };
+  const history = pair("Tell me about UniMove", "It tracks runs.");
+  for (const message of ["Who built UniMove", "Could you explain his role", "Apa projek dia", "How does it work", "UniMove?"]) {
+    assert.equal(resolveIntent(plan, message, "UniMove", history), "portfolio", message);
+  }
+  assert.equal(resolveIntent(plan, "I don't want to hire him", "UniMove", history), "decision");
+  assert.equal(missingAnswer("portfolio", " Understood. "), true);
+  assert.equal(missingAnswer("portfolio", "Faham!"), true);
+  assert.equal(missingAnswer("portfolio", "Understood. He used Kotlin."), false);
+  assert.equal(missingAnswer("decision", "Understood."), false);
 });

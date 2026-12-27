@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { buildMessages, recentConversation, retrieveLocalEvidence, planMessages, parsePlan, resolveIntent, scopeReply, replyLanguage, languageAcknowledgement } from "@/lib/companionConversation";
+import { missingAnswer, buildMessages, recentConversation, retrieveLocalEvidence, planMessages, parsePlan, resolveIntent, scopeReply, replyLanguage, languageAcknowledgement } from "@/lib/companionConversation";
 import { profileAnchorIndex, searchableNotes, projectSources } from "@/lib/rag";
 
 // --- Security & Quota Thresholds ---
@@ -537,6 +537,21 @@ export async function POST(request: Request) {
         answer = await localAnswer(messages);
         mode = "ollama";
         modelId = localModelId;
+      }
+    }
+    if (missingAnswer(plan.intent, answer)) {
+      messages[0].content += "\nAnswer the latest request directly. If it is ambiguous, ask a specific clarifying question. An acknowledgement alone is insufficient.";
+      if (mode === "ollama") {
+        answer = await localAnswer(messages);
+      } else {
+        answer = await callWorkersAi(backup, messages);
+        mode = "cloudflare-llm";
+        modelId = backup;
+      }
+      if (missingAnswer(plan.intent, answer)) {
+        answer = plan.language === "English"
+          ? "I missed your question. Could you rephrase it?"
+          : "Saya kurang jelas. Boleh tanya dengan cara lain?";
       }
     }
   }

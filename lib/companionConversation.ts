@@ -219,13 +219,21 @@ export function resolveIntent(plan: TurnPlan, message: string, index: string, hi
   const text = message.toLowerCase().replace(/[’']/g, "'");
   const aboutBot = /\b(you|your|u|bot)\b/.test(text);
   const aboutPerson = /\b(azwar|he|his|him|dia|creator)\b/.test(text);
-  const asks = /[?？]|^\s*(and\s+)?(what|why|where|when|how|which|does|did|can|is|apa|berapa)\b/.test(text);
+  const asks = /[?\uFF1F]|^\s*(?:(?:and|but|so|then|also|ok|okay)[, ]+)*(?:what|why|who|where|when|how|which|whose|does|do|did|can|could|would|should|is|are|was|has|have|will|tell|explain|show|give|apa|siapa|kenapa|berapa|boleh|macam|bagaimana|bila|mana|cerita)\b/.test(text);
   if (aboutBot && /\b(speak|reply|respond|switch|cakap)\b/.test(text) && /\b(english|malay|melayu|manglish)\b/.test(text) && !aboutPerson) return "language";
   if (aboutPerson && asks && !aboutBot && plan.intent !== "unrelated") return "portfolio";
   if (aboutBot && /\b(bad|wrong|mistake|stupid|misunderstood|gave me|answered)\b/.test(text)) return "conversation";
   if (!hasPortfolioAnchor(text, index, history) && (plan.intent === "portfolio" || (!aboutBot && /\b(how to|calculate|teach me|write me|solve)\b/.test(text)))) return "unrelated";
-  if (plan.intent === "decision" && asks) return aboutPerson ? "portfolio" : "conversation";
+  if (plan.intent === "decision" && asks) {
+    return hasPortfolioAnchor(text, index, history) ? "portfolio" : "conversation";
+  }
   return plan.intent;
+}
+
+// Acknowledgements are valid for decisions, but cannot answer a profile query.
+export function missingAnswer(intent: TurnPlan["intent"], reply: string | null) {
+  if (!reply || (intent !== "portfolio" && intent !== "conversation")) return false;
+  return /^(?:understood|got it|ok(?:ay)?|noted|sure|i understand|baik(?:lah)?|faham|saya faham)[.!\s]*$/i.test(reply.trim());
 }
 
 // Only use recent, completed exchanges. Point to their position without

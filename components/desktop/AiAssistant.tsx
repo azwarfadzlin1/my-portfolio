@@ -2,7 +2,7 @@
 
 import { recentConversation } from "@/lib/companionConversation";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUp, Folder, RotateCcw, X } from "lucide-react";
+import { ArrowUp, Folder, RotateCcw, ChevronDown } from "lucide-react";
 
 type ChatSource = {
   id: string;
@@ -41,7 +41,7 @@ const INITIAL_TURN: ChatTurn = {
   id: "welcome",
   role: "assistant",
   content:
-    "Hey, I’m Jarvis, Azwar’s desk bot. I know his projects, his ambitions, and what he means by “one last commit.” What would you like to know?",
+    "Hey, I'm Jarvis. Ask me about Azwar's work, his side projects or what he does after hours.",
 };
 
 export function openAzwarAi(opener?: HTMLElement | null, question?: string) {
@@ -71,20 +71,13 @@ function emitChatState(open: boolean, dialog?: HTMLDialogElement | null) {
   );
 }
 
-function MiniRobotAvatarSvg() {
+export function DeskKitten() {
   return (
-    <svg width="22" height="22" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <line x1="14" y1="3.2" x2="14" y2="6.5" stroke="#D9ECFF" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="14" cy="2.6" r="1.7" fill="#7BF2FF" />
-      <rect x="3.5" y="12.5" width="2.5" height="5" rx="1.2" fill="#C9E2FF" />
-      <rect x="22" y="12.5" width="2.5" height="5" rx="1.2" fill="#C9E2FF" />
-      <rect x="5.2" y="6.5" width="17.6" height="14.6" rx="7.3" fill="#F6FAFF" />
-      <rect x="7.4" y="9.4" width="13.2" height="8.8" rx="4.4" fill="#0B182C" />
-      <path d="M10 13.7C10.5 12.6 11.9 12.6 12.4 13.7" stroke="#66EEFF" strokeWidth="1.7" strokeLinecap="round" />
-      <path d="M15.6 13.7C16.1 12.6 17.5 12.6 18 13.7" stroke="#66EEFF" strokeWidth="1.7" strokeLinecap="round" />
-      <path d="M12.5 15.8C13.2 16.6 14.8 16.6 15.5 15.8" stroke="#66EEFF" strokeWidth="1.4" strokeLinecap="round" />
-      <path d="M10 22.4C10 21.6 11.8 21.1 14 21.1C16.2 21.1 18 21.6 18 22.4V24.2H10V22.4Z" fill="#DCEBFF" />
-    </svg>
+    <span className="desk-kitten" aria-hidden="true">
+      <i className="kitten-tail" /><i className="kitten-ear left" /><i className="kitten-ear right" />
+      <i className="kitten-shell"><i className="kitten-screen"><i className="kitten-eyes" /></i><i className="kitten-led" /></i>
+      <i className="kitten-paw left" /><i className="kitten-paw right" />
+    </span>
   );
 }
 
@@ -296,7 +289,7 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
   useEffect(() => {
     const feed = feedRef.current;
     if (feed) {
-      feed.scrollTop = feed.scrollHeight;
+      feed.scrollTop = turns.length === 1 ? 0 : feed.scrollHeight;
     }
   }, [turns, waitingFirstToken]);
 
@@ -552,12 +545,12 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
         <div className="os-ios-header-row">
           <div className="os-ios-identity">
             <span className="os-ios-avatar" aria-hidden="true">
-              <MiniRobotAvatarSvg />
+              <DeskKitten />
               <i className="os-ios-dot" />
             </span>
             <div className="os-ios-titles">
-              <strong id="azwar-ai-title">Jarvis · Experimental</strong>
-              <span>{process.env.NODE_ENV !== "development" ? "Online" : mode ? [MODE_SUBTITLES[mode], modelId].filter(Boolean).join(" · ") : configuredModel ? "Ollama · " + configuredModel : "Azwar’s desk companion"}</span>
+              <strong id="azwar-ai-title">Jarvis</strong>
+              <span>{process.env.NODE_ENV !== "development" ? "Azwar's AI companion" : mode ? [MODE_SUBTITLES[mode], modelId].filter(Boolean).join(" · ") : configuredModel ? "Ollama · " + configuredModel : "Azwar’s desk companion"}</span>
             </div>
           </div>
           <div className="os-ios-actions">
@@ -582,13 +575,13 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
             <button
               type="button"
               className="os-ios-icon-btn"
-              aria-label="Close AI assistant"
+              aria-label="Minimize chat"
               onClick={(event) => {
                 event.currentTarget.blur();
                 closeDialog();
               }}
             >
-              <X size={15} strokeWidth={2.2} />
+              <ChevronDown size={20} strokeWidth={2.2} />
             </button>
           </div>
         </div>
@@ -632,6 +625,22 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
               </div>
             );
           })}
+          {turns.length === 1 && <div className="os-ios-quickbar" aria-label="Quick topics">
+            {starters.map((question) => (
+              <button
+                key={question}
+                type="button"
+                disabled={busy}
+                onClick={(event) => {
+                  event.currentTarget.blur();
+                  void sendQuestion(question);
+                }}
+              >
+                {question}
+              </button>
+            ))}
+          </div>}
+
           {waitingFirstToken && (
             <div className="os-ai-bubble os-ai-assistant os-ai-typing" aria-label="Azwar AI is typing">
               <span className="os-ios-dots" aria-hidden="true">
@@ -650,22 +659,6 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
         )}
 
         <div className="os-ios-composer-dock">
-          {turns.length === 1 && <div className="os-ios-quickbar" aria-label="Quick topics">
-            {starters.map((question) => (
-              <button
-                key={question}
-                type="button"
-                disabled={busy}
-                onClick={(event) => {
-                  event.currentTarget.blur();
-                  void sendQuestion(question);
-                }}
-              >
-                {question}
-              </button>
-            ))}
-          </div>}
-
           <form
             className="os-ai-form"
             onSubmit={(event) => {
@@ -688,8 +681,8 @@ export default function AiAssistant({ starterGroups }: { starterGroups: string[]
               type="text"
               value={input}
               maxLength={1600}
-              placeholder="Message Azwar AI..."
-              aria-label="Message Azwar AI"
+              placeholder="Ask Jarvis about Azwar..."
+              aria-label="Message Jarvis"
               enterKeyHint="send"
               readOnly={busy}
               onChange={(event) => setInput(event.target.value)}

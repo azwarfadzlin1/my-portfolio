@@ -2,13 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
-import { X } from "lucide-react";
-import { openAzwarAi } from "./AiAssistant";
+import { DeskKitten, openAzwarAi } from "./AiAssistant";
 import type { CompanionMood } from "./RobotCanvas";
-
-
-
-const HIDE_KEY = "azwar-companion-hidden";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -35,12 +30,9 @@ export default function AiCompanion() {
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const [ready, setReady] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isPeeking, setIsPeeking] = useState(false);
   useEffect(() => {
-    if (hidden) return;
     const element = wrapRef.current;
     if (!element) return;
     const wrap = element;
@@ -74,7 +66,6 @@ export default function AiCompanion() {
     }
 
     function onMove(event: PointerEvent) {
-      activity();
       if (event.pointerType !== "mouse" || reduced) return;
       cursor = { x: event.clientX, y: event.clientY };
       const rect = wrap.getBoundingClientRect();
@@ -84,45 +75,34 @@ export default function AiCompanion() {
 
     function stroll() {
       const now = performance.now();
-      if (document.hidden || !document.hasFocus() || !fine.matches || now - lastActivity < 4000 ||
+      if (document.hidden || !document.hasFocus() || roaming || now - lastActivity < 1800 ||
           now < dragCooldownRef.current || chatOpenRef.current || dragSessionRef.current ||
-          wrap.matches(":hover, :focus-within") || document.querySelector("dialog[open], input:focus, textarea:focus, [contenteditable=true]:focus")) return;
-      if (now - lastActivity > 45000) {
-        setMood("sleepy");
-        return;
-      }
-
-      // Check the entire swept rectangle, including the gap between destinations.
+          wrap.matches(":has(:focus-visible)") || (fine.matches && wrap.matches(":hover")) || document.querySelector("dialog[open], input:focus, textarea:focus, [contenteditable=true]:focus")) return;
+      // Pick a clear landing spot. Checking the entire path traps the cat
+      // between full-width sections on phones.
       const rect = wrap.getBoundingClientRect();
       const obstacles = Array.from(document.querySelectorAll(
-        "a, button, .os-widget, .os-dock, .os-project-rail, h1, h2, h3, p, input, textarea"
+        "a, button, input, textarea, .os-dock, .os-status-bar, h1, h2, h3, p, li"
       )).filter(el => !wrap.contains(el)).map(el => el.getBoundingClientRect())
-        .filter(r => r.width && r.height);
+        .filter(r => r.width && r.height && r.bottom > 0 && r.top < innerHeight);
       if (cursor) obstacles.push(new DOMRect(cursor.x - 24, cursor.y - 24, 48, 48));
-      for (let attempt = 0; attempt < 12; attempt++) {
-        const towardPointer = cursor && attempt < 4;
-        const angle = towardPointer && cursor
-          ? Math.atan2(cursor.y - rect.top - rect.height / 2, cursor.x - rect.left - rect.width / 2) + (Math.random() - 0.5)
-          : Math.random() * Math.PI * 2;
-        const distance = 65 + Math.random() * 90;
-        const dx = Math.cos(angle) * distance;
-        const dy = Math.sin(angle) * distance;
-        const left = rect.left + dx;
-        const top = rect.top + dy;
-        if (left < 10 || top < 52 || left + rect.width > innerWidth - 10 ||
-            top + rect.height > innerHeight - 12) continue;
-        // Leave the transparent canvas border out of the collision test.
-        const inset = rect.width * 0.14;
-        if (obstacles.some(r => r.right - inset > Math.min(rect.left, left) &&
-            r.left + inset < Math.max(rect.left, left) + rect.width &&
-            r.bottom - 6 > Math.min(rect.top, top) &&
-            r.top + 6 < Math.max(rect.top, top) + rect.height)) continue;
-
+      const maxX = innerWidth - rect.width - 6;
+      const maxY = innerHeight - rect.height - 12;
+      if (maxX < 6 || maxY < 52) return;
+      for (let attempt = 0; attempt < 64; attempt++) {
+        const left = 6 + Math.random() * (maxX - 6);
+        const top = 52 + Math.random() * (maxY - 52);
+        const dx = left - rect.left;
+        const dy = top - rect.top;
+        const distance = Math.hypot(dx, dy);
+        if (distance < 80) continue;
+        if (obstacles.some(r => r.right > left + 10 && r.left < left + rect.width - 10 &&
+            r.bottom > top + 8 && r.top < top + rect.height - 8)) continue;
         roaming = true;
-        const options = { duration: distance / 75, ease: "easeInOut" as const };
         wrap.dataset.walking = "true";
-        animate(x, x.get() + dx, { ...options, onComplete: stopRoaming });
-        animate(y, y.get() + dy, options);
+        const options = { duration: clamp(distance / 155, 1, 4), ease: "easeInOut" as const };
+        animate(x, x.get() + dx, options);
+        animate(y, y.get() + dy, { ...options, onComplete: stopRoaming });
         break;
       }
     }
@@ -162,16 +142,7 @@ export default function AiCompanion() {
       activity();
       if (!chatOpenRef.current && !draggingRef.current) flash("wave");
     };
-    const boot = window.setTimeout(() => {
-      try {
-        if (sessionStorage.getItem(HIDE_KEY) === "1") {
-          setHidden(true);
-          return;
-        }
-      } catch { /* Storage can be disabled. */ }
-      setReady(true);
-    }, 300);
-    const timer = reduced ? undefined : window.setInterval(stroll, 8500);
+    const timer = reduced ? undefined : window.setInterval(stroll, 7000);
     wrap.addEventListener("pointerenter", greet);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("resize", onResize);
@@ -182,7 +153,6 @@ export default function AiCompanion() {
     return () => {
       stopRoaming();
       window.clearInterval(timer);
-      window.clearTimeout(boot);
       window.clearTimeout(flashTimer);
       wrap.removeEventListener("pointerenter", greet);
       window.removeEventListener("pointermove", onMove);
@@ -191,7 +161,7 @@ export default function AiCompanion() {
       window.removeEventListener("azwar-ai-state", onChatState);
       events.forEach(name => document.removeEventListener(name, activity, true));
     };
-  }, [hidden, reduced, x, y]);
+  }, [reduced, x, y]);
 
   function handlePointerDown(event: React.PointerEvent<HTMLButtonElement>) {
     if (!event.isPrimary || event.button !== 0) return;
@@ -250,7 +220,7 @@ export default function AiCompanion() {
     if (session.moved) {
       suppressClickRef.current = true;
       draggingRef.current = false;
-      dragCooldownRef.current = performance.now() + 60000;
+      dragCooldownRef.current = performance.now() + 12000;
       setMood("wave");
       window.setTimeout(() => {
         setMood(current => current === "wave" ? "idle" : current);
@@ -260,7 +230,6 @@ export default function AiCompanion() {
     }
   }
 
-  if (hidden) return null;
 
   return (
     <motion.div
@@ -291,27 +260,7 @@ export default function AiCompanion() {
           else openAzwarAi(null);
         }}
       >
-        {ready && <span className="desk-kitten" aria-hidden="true">
-          <i className="kitten-tail" /><i className="kitten-ear left" /><i className="kitten-ear right" />
-          <i className="kitten-shell"><i className="kitten-screen"><i className="kitten-eyes" /></i><i className="kitten-led" /></i>
-          <i className="kitten-paw left" /><i className="kitten-paw right" />
-        </span>}
-      </button>
-      <button
-        type="button"
-        className="os-companion-hide"
-        aria-label="Hide the AI companion for this visit"
-        onClick={(event) => {
-          event.currentTarget.blur();
-          try {
-            sessionStorage.setItem(HIDE_KEY, "1");
-          } catch {
-            // ignore
-          }
-          setHidden(true);
-        }}
-      >
-        <X size={12} aria-hidden="true" />
+        <DeskKitten />
       </button>
     </motion.div>
   );

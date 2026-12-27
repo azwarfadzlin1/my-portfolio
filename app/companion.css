@@ -1,32 +1,8 @@
 .os-companion { position: fixed; right: 16px; bottom: 12px; width: 104px; height: 104px; z-index: 44; pointer-events: none; will-change: transform; touch-action: none; }
-.os-companion[data-peeking="true"] .os-companion-hide { display: none; }
 .os-companion button:focus-visible { outline: 2px solid #007aff; outline-offset: 2px; }
 .os-companion-body { position: absolute; inset: 6px 14px; display: block; padding: 0; border: 0; border-radius: 20%; background: transparent; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .os-companion[data-dragging="true"] .os-companion-body { cursor: grabbing; }
 .os-companion-fallback { position: absolute; inset: 12px 0; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #1E8BFF, #007AFF); color: #fff; box-shadow: 0 8px 22px rgba(0, 122, 255, 0.32); }
-
-.os-companion-hide {
-  position: absolute;
-  top: 9px;
-  right: 9px;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(242, 242, 247, 0.92);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
-  color: #3c3c43;
-  opacity: 0;
-  pointer-events: none;
-  cursor: pointer;
-  transition: opacity .15s ease, background-color .15s ease;
-}
-.os-companion-hide:hover { background: #e5e5ea; }
-.os-companion:hover .os-companion-hide, .os-companion:focus-within .os-companion-hide { opacity: 1; pointer-events: auto; }
-@media (hover: none) { .os-companion-hide { opacity: .85; pointer-events: auto; } }
 
 @media (max-width: 899px) {
   .os-companion { width: 76px; height: 76px; right: 10px; bottom: 96px; }
@@ -54,4 +30,4 @@
 .os-companion[data-mood="thinking"] .kitten-led { background:#67eac2; animation:kitten-bob .6s ease-in-out infinite; }
 @keyframes kitten-bob { 50% { transform:translateY(-3px) rotate(-2deg); } }
 @keyframes kitten-wag { to { transform:rotate(-22deg); } }
-@media (prefers-reduced-motion:reduce) { .os-companion .desk-kitten,.os-companion .desk-kitten * { animation:none!important; transition:none; } }
+@media (prefers-reduced-motion:reduce) { .desk-kitten,.desk-kitten * { animation:none!important; transition:none; } }
